@@ -281,6 +281,9 @@ App.generate = () => {
   let id = 0
 
   $(`.element_container`).each(function() {
+    // Intentionally accept all mouse buttons (left, right, middle) without filtering e.button.
+    // This is part of the gameplay: it lets mouse players easily "double-click" (for example,
+    // to quickly sell and buy back to freeze an element) by pressing left and right click together.
     $(this).on(`mousedown`, function() {
       if (App.playing && App.started && !App.paused) {
         App.click_events(this)
@@ -359,7 +362,7 @@ App.click_events = (parent) => {
       price = Math.abs(element.profit)
     }
     else if (element.profit === 5000000) {
-      let price = 50000000
+      price = 50000000
       App.gained_from_lit -= price
     }
     else {
@@ -617,6 +620,7 @@ App.gone = (cont, element) => {
     $(cont).html(``)
   }
 
+  element.owned = false
   element.lit = false
 
   if (element.deactivated) {
@@ -641,6 +645,10 @@ App.remove_pulsetrios = () => {
 App.check_hint = (element) => {
   let cont = $(`.element_container`).get(element.id)
   $(cont).removeClass(`pulsating`)
+
+  if (element.gone || element.frozen || element.deactivated) {
+    return
+  }
 
   if (App.count > 1) {
     if ((element.direction === `down`) && element.owned) {
@@ -767,7 +775,9 @@ App.get_options = () => {
     App.update_options()
   }
 
-  if (App.options.seed < 1) {
+  let valid_seed = (App.options.seed === -1) || (App.options.seed === 0.1) || ((typeof App.options.seed === `number`) && !isNaN(App.options.seed) && (App.options.seed >= App.min_seed) && (App.options.seed <= App.max_seed))
+
+  if (!valid_seed) {
     App.options.seed = App.get_random_int(App.min_seed, App.max_seed)
   }
 
@@ -963,7 +973,7 @@ App.start_setting = (setting, advanced) => {
   if (sd === ``) {
     App.change_seed(`-1`, false)
   }
-  else if (sd === `NaN`) {
+  else if (sd === `Fun`) {
     App.change_seed(`0.1`, false)
   }
   else {
@@ -1073,9 +1083,10 @@ App.show_scores = (setting, advanced) => {
         s += `<div class='setting_small'>` + ss + `</div>`
 
         if (App.last_highscore !== ``) {
-          t = parseInt(App.last_highscore.split(`=`)[0])
-          p = parseInt(App.last_highscore.split(`=`)[1])
-          m = parseInt(App.last_highscore.split(`=`)[2])
+          let parts = App.last_highscore.split(`=`)
+          t = parts[0]
+          p = parseInt(parts[1])
+          m = parts[2]
         }
 
         if ((App.last_highscore !== ``) && (((m === `Advanced`) && advanced) || ((m === `Core`) && !advanced)) && (ss === t) && (hs === p)) {
@@ -1110,9 +1121,10 @@ App.show_scores = (setting, advanced) => {
       }
       else {
         if (App.last_highscore !== ``) {
-          t = parseInt(App.last_highscore.split(`=`)[0])
-          p = parseInt(App.last_highscore.split(`=`)[1])
-          m = parseInt(App.last_highscore.split(`=`)[2])
+          let parts = App.last_highscore.split(`=`)
+          t = parts[0]
+          p = parseInt(parts[1])
+          m = parts[2]
         }
 
         if ((App.last_highscore !== ``) && (((m === `Advanced`) && advanced) || ((m === `Core`) && !advanced)) && (setting === t) && (hs === p)) {
@@ -1588,7 +1600,7 @@ App.fmsg = (txt, el) => {
   return true
 }
 
-App.msg_align_btns = (alt = false) => {
+App.fmsg_align_btns = (alt = false) => {
   if (alt) {
     $(`#fmsg`).find(`.dialog_btn`).each(function() {
       $(this).width($(this).outerWidth())
@@ -1660,7 +1672,7 @@ App.pause_music = () => {
   $(`#music`)[0].pause()
 }
 
-App.pause_music = () => {
+App.resume_music = () => {
   $(`#music`)[0].play()
 }
 
@@ -1693,7 +1705,7 @@ App.music_fadeout = () => {
 
     $(`#music`)[0].volume = 0
     $(`#music`)[0].pause()
-    $(`#music`)[0].currentTIme = 0
+    $(`#music`)[0].currentTime = 0
   }
 }
 
@@ -1715,7 +1727,7 @@ App.seed_picker = () => {
   s += `<button id='seed_random' class='dialog_btn menu_button'>Random</button>`
 
   if (App.fmsg(s, `seed`)) {
-    App.msg_align_btns(true)
+    App.fmsg_align_btns(true)
     App.position_fmsg(`seed`)
   }
 
@@ -1826,7 +1838,7 @@ App.get_random_seed = () => {
 
 App.get_daily = () => {
   let d = new Date()
-  let s = d.getDate() + (d.getMonth() * 100) + d.getYear()
+  let s = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
   Math.seedrandom(s)
   return App.get_random_int(App.min_seed, App.max_seed)
 }
@@ -1844,7 +1856,7 @@ App.speed_picker = () => {
   s += `<button id='speed_linear' class='dialog_btn'>Linear</button>`
 
   if (App.fmsg(s, `speed`)) {
-    App.msg_align_btns()
+    App.fmsg_align_btns()
     App.position_fmsg(`speed`)
   }
 
@@ -1879,11 +1891,11 @@ App.change_speed = (what, save = true) => {
 App.mode_picker = () => {
   let s = ``
 
-  s += `<button id='mode_core'class='dialog_btn'>Core</button><br><br>`
-  s += `<button id='mode_advanced'class='dialog_btn'>Advanced</button>`
+  s += `<button id='mode_core' class='dialog_btn'>Core</button><br><br>`
+  s += `<button id='mode_advanced' class='dialog_btn'>Advanced</button>`
 
   if (App.fmsg(s, `mode`)) {
-    App.msg_align_btns()
+    App.fmsg_align_btns()
     App.position_fmsg(`mode`)
   }
 
@@ -1927,9 +1939,11 @@ App.key_detection = () => {
         return
       }
       else if (e.key === `Enter`) {
-        App.start()
-        e.preventDefault()
-        return
+        if (!App.playing && !App.fmsg_open && (!App.msg_open || (App.msg_closeable && ($(`#title`).html() === `Game Ended`)))) {
+          App.start()
+          e.preventDefault()
+          return
+        }
       }
       else if (e.key === ` `) {
         App.toggle_pause()
@@ -2119,7 +2133,7 @@ App.toggle_pause = () => {
     }
     else {
       App.tick_timer.resume()
-      App.pause_music()
+      App.resume_music()
       App.update_counter()
       App.paused = false
       App.set_cursors_pointer()

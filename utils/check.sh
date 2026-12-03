@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 export NODE_OPTIONS="--no-warnings"
 
