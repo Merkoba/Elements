@@ -734,9 +734,46 @@ App.show_instructions = () => {
   s += `<p><strong>Backspace</strong> toggles the menu. <strong>Escape</strong> closes dialogs or stops the current game.</p>`
   s += `<p>Click <strong>Game Ended</strong> for the game report, click your <strong>points</strong> for high scores, and right-click the title to copy your current setting.</p>`
   s += `<p>When overflowing, use <strong>UpArrow / W</strong> and <strong>DownArrow / S</strong> to jump to the top or bottom.</p>`
+  s += `<div class='modal_actions'><button id='inst_strategy' class='dialog_btn btn_primary'>High-Score Strategy &amp; Meta</button></div>`
   s += `</div>`
 
   App.msg(s, false, `Instructions`)
+
+  $(`#inst_strategy`).on(`click`, () => {
+    App.show_strategy()
+  })
+}
+
+App.show_strategy = () => {
+  let s = `<div class='inst_content'>`
+
+  s += `<div class='strategy_callout'>Beneath the market theme, Elements is a <strong>real-time rhythmic combo game</strong>. Instead of matching tiles in space, you align waves of tiles in <strong>time</strong> so huge groups ignite into Lit Trios on the exact same tick.</div>`
+
+  s += `<div class='inst_section_title'>1. Free Alignment at 0</div>`
+  s += `<p>Selling and buying a tile in the same tick <strong>freezes</strong> it for the next tick. At <strong>0 profit</strong>, both buying and selling cost <strong>0</strong> — so you can stall early tiles at 0 for free until a whole group is rising together on the exact same cycle.</p>`
+
+  s += `<div class='inst_section_title'>2. The 1,000,000 Break-Even Freeze Loop</div>`
+  s += `<p>At <strong>1,000,000</strong>, Buy Price (5M) equals Sell Price (5M). Freezing an owned 1,000,000 tile is <strong>net-zero cost</strong> while still paying <strong>+1,000,000</strong> every tick. Freeze it <strong>3 ticks in a row</strong> and it turns <strong>Lit</strong> (+5,000,000 tick payout and 25,000,000 sell value).</p>`
+
+  s += `<div class='inst_section_title'>3. Quadratic Trio Stacking (The Ultimate Meta)</div>`
+  s += `<p>Selling <strong>3 distinct Lit tiles consecutively in the same tick</strong> scores a <strong>Lit Trio</strong>. Every extra trio sold in that <em>same</em> tick raises the per-tile bonus (1%, 2%, 3%, 4%…), so the multiplier explodes quadratically:</p>`
+  s += `<table cellspacing=0><tr><th>Same-Tick Trios</th><th>Lit Tiles</th><th>Trio Bonus</th><th>Wave Total</th></tr><tr><td>1 Trio</td><td>3</td><td>+3% (1% &times; 3)</td><td><strong>+3%</strong></td></tr><tr><td>2 Trios</td><td>6</td><td>+6% (2% &times; 3)</td><td><strong>+9%</strong></td></tr><tr><td>3 Trios</td><td>9</td><td>+9% (3% &times; 3)</td><td><strong>+18%</strong></td></tr><tr><td>4 Trios</td><td>12</td><td>+12% (4% &times; 3)</td><td><strong>+30%</strong></td></tr><tr><td>5 Trios</td><td>15</td><td>+15% (5% &times; 3)</td><td><strong>+45%</strong></td></tr><tr><td>6 Trios</td><td>18</td><td>+18% (6% &times; 3)</td><td><strong>+63%</strong></td></tr><tr><td>7 Trios</td><td>21</td><td>+21% (7% &times; 3)</td><td><strong>+84%</strong></td></tr></table>`
+  s += `<p>Don't settle for isolated +3% trios when you can hold out and detonate <strong>4 to 7+ trios in one massive tick</strong>. Just make sure you <strong>never buy any tile mid-cashout</strong> — buying resets your consecutive trio streak.</p>`
+
+  s += `<div class='inst_section_title'>4. Fast Left + Right Mouse Clicking</div>`
+  s += `<p>Left, right, and middle clicks all buy/sell tiles. Pressing <strong>left + right click simultaneously</strong> performs an instant sell + buy double-click — essential for freezing waves of 12–21 tiles inside a single tick.</p>`
+
+  s += `<div class='inst_section_title'>5. Protect Your Ticks</div>`
+  s += `<p>Avoid ending a tick with <strong>negative points</strong> — debt skips an extra tick (-2 instead of -1), shrinking your runway for late-game mega-stacks.</p>`
+
+  s += `<div class='modal_actions'><button id='strat_inst' class='dialog_btn'>Back to Instructions</button></div>`
+  s += `</div>`
+
+  App.msg(s, false, `Strategy & Meta`)
+
+  $(`#strat_inst`).on(`click`, () => {
+    App.show_instructions()
+  })
 }
 
 App.get_options = () => {
@@ -2020,6 +2057,7 @@ App.show_menu = () => {
   let s = `<div id='msg_menu' class='btn_stack'>`
 
   s += `<button id='menu_instructions' class='dialog_btn menu_button'>Instructions</button>`
+  s += `<button id='menu_strategy' class='dialog_btn menu_button'>Strategy &amp; Meta</button>`
   s += `<button id='menu_highscores' class='dialog_btn menu_button'>High Scores</button>`
   s += `<button id='menu_options' class='dialog_btn menu_button'>Options</button>`
   s += `<button id='menu_about' class='dialog_btn menu_button'>About</button>`
@@ -2029,6 +2067,10 @@ App.show_menu = () => {
 
   $(`#menu_instructions`).on(`click`, () => {
     App.show_instructions()
+  })
+
+  $(`#menu_strategy`).on(`click`, () => {
+    App.show_strategy()
   })
 
   $(`#menu_highscores`).on(`click`, () => {
@@ -2259,6 +2301,10 @@ App.title_clicks = () => {
 App.right_side_clicks = () => {
   $(`#points`).on(`click`, () => {
     App.show_highscores(App.options.advanced)
+  })
+
+  $(`#strategy`).on(`click`, () => {
+    App.show_strategy()
   })
 
   $(`#menu`).on(`click`, () => {

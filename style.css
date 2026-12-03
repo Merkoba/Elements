@@ -1162,6 +1162,21 @@ input[type="checkbox"]:checked::after {
 	margin: 0 0 0.7rem;
 }
 
+.strategy_callout {
+	padding: 0.85rem 1rem;
+	margin: 0 0 1rem;
+	border-radius: var(--radius-md);
+	background: linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(16, 185, 129, 0.1) 100%);
+	border: 1px solid rgba(56, 189, 248, 0.32);
+	color: #e2e8f0;
+	font-size: 0.92rem;
+	line-height: 1.5;
+}
+
+.strategy_callout strong {
+	color: #fde047;
+}
+
 .inst_section_title {
 	font-size: 0.85rem;
 	font-weight: 700;
