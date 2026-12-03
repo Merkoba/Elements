@@ -133,6 +133,23 @@ App.hide_and_stop = () => {
   App.update_title()
 }
 
+App.set_title_state = (state) => {
+  $(`#title`).removeClass(`title_starting title_playing title_paused title_ended`)
+
+  if (state === `starting`) {
+    $(`#title`).addClass(`title_starting`)
+  }
+  else if (state === `playing`) {
+    $(`#title`).addClass(`title_playing`)
+  }
+  else if (state === `paused`) {
+    $(`#title`).addClass(`title_paused`)
+  }
+  else if (state === `ended`) {
+    $(`#title`).addClass(`title_ended`)
+  }
+}
+
 App.start = () => {
   App.playing = true
   App.started = false
@@ -140,13 +157,14 @@ App.start = () => {
   App.stop_loop()
   App.set_speed()
   App.hide_overlays()
+  $(`body`).removeClass(`splash_screen`)
   App.generate()
   App.fit()
 
   $(`#title`).html(`Starting Game`)
-  $(`#points`).html(``)
-  $(`#start`).html(`Stop`)
-  $(`body`).css(`background-image`, `none`)
+  App.set_title_state(`starting`)
+  $(`#points`).html(``).removeClass(`points_negative`)
+  $(`#start`).html(`Stop`).addClass(`btn_stop`)
   $(`#main_container`).focus()
 
   App.to_top()
@@ -179,6 +197,7 @@ App.start = () => {
     App.count = App.start_count
     App.update_points()
     App.update_counter()
+    App.set_title_state(`playing`)
     App.set_cursors_pointer()
     App.loop()
     App.started = true
@@ -245,12 +264,15 @@ App.generate = () => {
     }
 
     let dir
+    let dir_cls
 
     if (element.direction === `up`) {
-      dir = `UP`
+      dir = `▲ UP`
+      dir_cls = `dir_up`
     }
     else {
-      dir = `DOWN`
+      dir = `▼ DOWN`
+      dir_cls = `dir_down`
     }
 
     let s = ``
@@ -271,7 +293,7 @@ App.generate = () => {
 
     s += `<div class='element_name'>` + App.elements[i].name + `</div>`
     s += `<div class='element_profit'>` + App.format(element.profit) + `</div>`
-    s += `<div class='element_direction'>` + dir + `</div>`
+    s += `<div class='element_direction ` + dir_cls + `'>` + dir + `</div>`
     s += `<button class='element_patent_btn' style='display:none'>Buy Patent</button>`
     s += `</div>`
 
@@ -297,50 +319,13 @@ App.generate = () => {
 
 App.fit = () => {
   if ($(`#main_container`).html() !== ``) {
-    $(`.breaker`).each(function() {
-      $(this).remove()
-    })
-
-    let size = 1
-
-    $(`#main_container`).css(`font-size`, size + `em`)
-
     if (App.options.fit) {
-      for (let i = 0; i < 20; i++) {
-        if (document.body.scrollHeight > document.body.clientHeight) {
-          size -= 0.025
-          $(`#main_container`).css(`font-size`, size + `em`)
-        }
-      }
-
-      if (document.body.scrollHeight <= document.body.clientHeight) {
-        let last = $(`.element_container`).last()
-        let qheight = last.outerHeight() / 4
-        let top1 = last.position().top
-        let top2 = top1 - last.outerHeight()
-        let row1 = []
-        let row2 = []
-
-        $(`.element_container`).each(function() {
-          let top = $(this).position().top
-          let t1 = top - qheight
-          let t2 = top + qheight
-
-          if ((top1 > t1) && (top1 < t2)) {
-            row1.push($(this))
-          }
-          else if ((top2 > t1) && (top2 < t2)) {
-            row2.push($(this))
-          }
-        })
-
-        let diff = row2.length - row1.length
-        let n = Math.floor(diff / 2)
-
-        if (n > 1) {
-          $(`<div class='breaker'></div>`).insertAfter($(row2[row2.length - n]))
-        }
-      }
+      $(`#main_container`).addClass(`fit_grid`)
+      $(`body`).addClass(`fit_mode`)
+    }
+    else {
+      $(`#main_container`).removeClass(`fit_grid`)
+      $(`body`).removeClass(`fit_mode`)
     }
   }
 }
@@ -387,6 +372,7 @@ App.click_events = (parent) => {
       }
     }
 
+    $(parent).addClass(`owned`)
     $(btn).addClass(`btn_sell`)
     $(btn).html(`Sell Patent`)
   }
@@ -408,6 +394,7 @@ App.click_events = (parent) => {
     App.report.push(price)
     element.owned = false
 
+    $(parent).removeClass(`owned`)
     $(btn).removeClass(`btn_sell`)
     $(btn).html(`Buy Patent`)
 
@@ -475,12 +462,12 @@ App.change_profit = (element) => {
 
   if (element.profit <= -1000000) {
     element.direction = `up`
-    $($(`.element_container`).get(element.id)).find(`.element_direction`).get(0).innerHTML = `UP`
+    $($(`.element_container`).get(element.id)).find(`.element_direction`).removeClass(`dir_down`).addClass(`dir_up`).html(`▲ UP`)
   }
 
   if (element.profit >= 1000000) {
     element.direction = `down`
-    $($(`.element_container`).get(element.id)).find(`.element_direction`).get(0).innerHTML = `DOWN`
+    $($(`.element_container`).get(element.id)).find(`.element_direction`).removeClass(`dir_up`).addClass(`dir_down`).html(`▼ DOWN`)
   }
 }
 
@@ -579,7 +566,7 @@ App.tick = () => {
 
     if (element.lit) {
       $(cont).addClass(`yellow`)
-      $(cont).find(`.element_direction`).get(0).innerHTML = `LIT`
+      $(cont).find(`.element_direction`).removeClass(`dir_up dir_down`).addClass(`dir_lit`).html(`★ LIT`)
     }
     else if (element.profit > 0) {
       $(cont).removeClass(`red`)
@@ -608,6 +595,7 @@ App.tick = () => {
 
 App.gone = (cont, element) => {
   $(cont).removeClass(`yellow`)
+  $(cont).removeClass(`owned`)
   $(cont).removeClass(`cursor_pointer`)
   $(cont).addClass(`cursor_default`)
   $(cont).addClass(`gone`)
@@ -693,10 +681,17 @@ App.update_points = () => {
   let s = App.format(App.points)
 
   if ((App.bonus > 0) && (App.count > 0)) {
-    s += ` (+` + App.bonus + `%)`
+    s += ` <span class='points_bonus'>(+` + App.bonus + `%)</span>`
   }
 
   $(`#points`).html(s)
+
+  if (App.points < 0) {
+    $(`#points`).addClass(`points_negative`)
+  }
+  else {
+    $(`#points`).removeClass(`points_negative`)
+  }
 }
 
 App.check_state = () => {
@@ -712,59 +707,36 @@ App.check_state = () => {
 }
 
 App.show_instructions = () => {
-  let s = ``
+  let s = `<div class='inst_content'>`
 
-  s += `<b>Instructions</b><br><br>`
-  s += `<img src='inst.gif?v=2' id='instgif'><br><br>`
-  s += `The goal is to get as many points as you can.<br><br>`
-  s += `Earn points by owning elements that have a positive profit.<br><br>`
-  s += `You lose points when you own elements that have a negative profit.<br><br>`
-  s += `You own an element by buying its patent.<br><br>`
-  s += `Point earnings or losses of owned patents only occur after each tick.<br><br>`
-  s += `The prices for each profit point are shown in the table below:<br><br>`
-  s += `<table cellspacing=0><tr><th>Profit</th><th>Buy Price</th><th>Sell Price</th></tr><tr><td>1,000,000</td><td>5,000,000</td><td>5,000,000</td></tr><tr><td>800,000</td><td>4,000,000</td><td>3,200,000</td></tr><tr><td>600,000</td><td>3,000,000</td><td>1,800,000</td></tr><tr><td>400,000</td><td>2,000,000</td><td>800,000</td></tr><tr><td>200,000</td><td>1,000,000</td><td>200,000</td></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>-200,000</td><td>200,000</td><td>0</td></tr><tr><td>-400,000</td><td>400,000</td><td>0</td></tr><tr><td>-600,000</td><td>600,000</td><td>0</td></tr><tr><td>-800,000</td><td>800,000</td><td>0</td></tr><tr><td>-1,000,000</td><td>1,000,000</td><td>0</td></tr></table><br>`
-  s += `Changes in profit are either +200,000 or -200,000 per tick.<br><br>`
-  s += `The direction, UP or DOWN, shows if the profit is going to increase or decrease.<br><br>`
-  s += `The direction changes when an element reaches 1,000,000 or -1,000,000 profit.<br><br>`
-  s += `You can click any part of the tile to buy or sell, not just the button.<br><br>`
-  s += `You can change the seed (#) to have predictable initial configurations.<br><br>`
-  s += `You can change the speed of the game, which changes the interval between ticks.<br><br>`
-  s += `Ticks happen every 5, 8 or 12 seconds depending on your speed setting.<br><br>`
-  s += `Linear speed mode starts at 12 seconds and ends at 5 seconds.<br><br>`
-  s += `If you end a tick with negative points, the tick counter is decreased by 2 instead of 1.<br><br>`
-  s += `The game ends when the tick counter reaches 0.<br><br>`
-  s += `<br><b>Core Mode</b><br><br>`
-  s += `The point is to maximize your points by selling as much as you can while spending the least.<br><br>`
-  s += `The ideal is to buy at 0 UP because it costs you 0 points and sell at 1 million DOWN. Earning you 8 million in total.<br><br>`
-  s += `200,000 + 400,000 + 600,000 + 800,000 + 1,000,000 + 5,000,000.<br><br>`
-  s += `You should sell anything going down because it will only lose value or get in the reds and start subtracting points.<br><br>`
-  s += `As ticks are about to end, make sure you don't buy anything that won't earn you points, and sell what you need to sell at the last tick.<br><br>`
-  s += `<br><b>Advanced Mode</b><br><br>`
-  s += `Advanced mode adds new mechanics to the core game.<br><br>`
-  s += `The point is to maximize your score, mainly by selling as many lit elements and lit trios as you can.<br><br>`
-  s += `You achieve this by freezing elements.<br><br>`
-  s += `Selling and buying an element in the same tick freezes it. Which makes it stay in the same state on the next tick.<br><br>`
-  s += `Freezing a 1 million element 3 times in a row makes it lit.<br><br>`
-  s += `When lit, its profit is 5 million, selling price is 25 million, and buying price is 50 million.<br><br>`
-  s += `Elements that become lit are gone from the game after the next tick.<br><br>`
-  s += `Lit elements sold in trios provide a bonus percentage on the overall score at the end.<br><br>`
-  s += `The percentage given by each gone element is determined by its bonus stack.<br><br>`
-  s += `For instance, the first trio sold gets 1%, the second trio sold in the same tick gets 2%.<br><br>`
-  s += `Another way for the game to end is by making all elements gone.<br><br>`
-  s += `A good strategy is using freeze to align 3 elements so they become lit at the same time, and sell them as a lit trio.<br><br>`
-  s += `You can also try aligning multiple lit trios so you can increase the bonus stack.<br><br>`
-  s += `<br><b>Shortcuts</b><br><br>`
-  s += `You can start a game with Enter.<br><br>`
-  s += `Escape closes windows or stops the current game if there are no windows.<br><br>`
-  s += `Backspace opens or closes the menu.<br><br>`
-  s += `Clicking on the tick counter, or pressing Space, pauses or resumes the game.<br><br>`
-  s += `Clicking on 'Game Ended' shows the game report.<br><br>`
-  s += `Clicking on the game points shows the high scores.<br><br>`
-  s += `Clicking on Core or Advanced at the top of High Scores toggles between Core High Scores and Advanced High Scores.<br><br>`
-  s += `'Right clicking' on the title opens a context menu.<br><br>`
-  s += `If there is overflow, you can use UpArrow or W to scroll to the top, and DownArrow or S to scroll to the bottom.<br><br>`
+  s += `<img src='inst.gif?v=2' id='instgif'>`
+  s += `<p>The goal is to get as many points as you can.</p>`
+  s += `<p>Earn points by owning elements that have a positive profit. You lose points when you own elements that have a negative profit.</p>`
+  s += `<p>You own an element by buying its patent. Point earnings or losses of owned patents occur after each tick.</p>`
+  s += `<p>The prices for each profit point are shown below:</p>`
+  s += `<table cellspacing=0><tr><th>Profit</th><th>Buy Price</th><th>Sell Price</th></tr><tr><td>1,000,000</td><td>5,000,000</td><td>5,000,000</td></tr><tr><td>800,000</td><td>4,000,000</td><td>3,200,000</td></tr><tr><td>600,000</td><td>3,000,000</td><td>1,800,000</td></tr><tr><td>400,000</td><td>2,000,000</td><td>800,000</td></tr><tr><td>200,000</td><td>1,000,000</td><td>200,000</td></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>-200,000</td><td>200,000</td><td>0</td></tr><tr><td>-400,000</td><td>400,000</td><td>0</td></tr><tr><td>-600,000</td><td>600,000</td><td>0</td></tr><tr><td>-800,000</td><td>800,000</td><td>0</td></tr><tr><td>-1,000,000</td><td>1,000,000</td><td>0</td></tr></table>`
+  s += `<p>Changes in profit are either +200,000 or -200,000 per tick. The direction (UP or DOWN) shows whether profit will increase or decrease, reversing at 1,000,000 and -1,000,000.</p>`
+  s += `<p>You can click any part of a tile with any mouse button to buy or sell — pressing left and right click together lets you double-click quickly.</p>`
+  s += `<p>Change the seed (#) for predictable initial configurations, or change the speed (5, 8, or 12 seconds per tick; Linear scales from 12s down to 5s).</p>`
+  s += `<p>If you end a tick with negative points, the tick counter decreases by 2 instead of 1. The game ends when the tick counter reaches 0.</p>`
+  s += `<div class='inst_section_title'>Core Mode</div>`
+  s += `<p>Maximize your points by selling high while spending as little as possible.</p>`
+  s += `<p>The ideal play is buying at 0 UP (costs 0) and selling at 1,000,000 DOWN, earning 8,000,000 total (200k + 400k + 600k + 800k + 1M + 5M).</p>`
+  s += `<p>Sell falling elements before they lose value or turn red, and cash out before the final tick ends.</p>`
+  s += `<div class='inst_section_title'>Advanced Mode</div>`
+  s += `<p>Maximize your score by freezing elements, creating Lit elements, and stacking Lit Trios.</p>`
+  s += `<p>Selling and buying an element in the same tick <strong>freezes</strong> it (blue), holding its state through the next tick.</p>`
+  s += `<p>Freezing a 1,000,000 element <strong>3 times in a row</strong> makes it <strong>Lit</strong> (yellow): profit is 5,000,000, sell price is 25,000,000, and buy price is 50,000,000. Lit elements disappear (gone) after the next tick.</p>`
+  s += `<p>Selling <strong>3 Lit elements in a row</strong> during the same tick forms a <strong>Lit Trio</strong>, granting a final-score percentage bonus per tile. Stacking multiple trios in the same tick increases the stack: the 1st trio gives 1% per tile (+3%), the 2nd gives 2% per tile (+6%), and so on.</p>`
+  s += `<p>An Advanced game also ends if all elements become gone. Use freeze to align 3 elements — or multiple trios — to become Lit at the same time.</p>`
+  s += `<div class='inst_section_title'>Shortcuts</div>`
+  s += `<p><strong>Enter</strong> starts a game or plays again. <strong>Space</strong> or clicking the tick counter pauses/resumes.</p>`
+  s += `<p><strong>Backspace</strong> toggles the menu. <strong>Escape</strong> closes dialogs or stops the current game.</p>`
+  s += `<p>Click <strong>Game Ended</strong> for the game report, click your <strong>points</strong> for high scores, and right-click the title to copy your current setting.</p>`
+  s += `<p>When overflowing, use <strong>UpArrow / W</strong> and <strong>DownArrow / S</strong> to jump to the top or bottom.</p>`
+  s += `</div>`
 
-  App.msg(s)
+  App.msg(s, false, `Instructions`)
 }
 
 App.get_options = () => {
@@ -791,10 +763,9 @@ App.update_options = () => {
 }
 
 App.show_options = () => {
-  let s = ``
+  let s = `<div class='options_list'>`
 
-  s += `<b>Options</b><br><br>`
-  s += `Automatically Fit Grid<br><br>`
+  s += `<label class='option_row' for='chk_fit'><span class='option_label'>Automatically Fit Grid</span>`
 
   if (App.options.fit) {
     s += `<input id='chk_fit' type='checkbox' checked>`
@@ -803,7 +774,7 @@ App.show_options = () => {
     s += `<input id='chk_fit' type='checkbox'>`
   }
 
-  s += `<br><br><br>Enable Sounds<br><br>`
+  s += `</label><label class='option_row' for='chk_sounds'><span class='option_label'>Enable Sounds</span>`
 
   if (App.options.sounds) {
     s += `<input id='chk_sounds' type='checkbox' checked>`
@@ -812,7 +783,7 @@ App.show_options = () => {
     s += `<input id='chk_sounds' type='checkbox'>`
   }
 
-  s += `<br><br><br>Enable Music<br><br>`
+  s += `</label><label class='option_row' for='chk_music'><span class='option_label'>Enable Music</span>`
 
   if (App.options.music) {
     s += `<input id='chk_music' type='checkbox' checked>`
@@ -821,7 +792,7 @@ App.show_options = () => {
     s += `<input id='chk_music' type='checkbox'>`
   }
 
-  s += `<br><br><br>Enable Hints<br><br>`
+  s += `</label><label class='option_row' for='chk_hints'><span class='option_label'>Enable Hints</span>`
 
   if (App.options.hints) {
     s += `<input id='chk_hints' type='checkbox' checked>`
@@ -830,7 +801,9 @@ App.show_options = () => {
     s += `<input id='chk_hints' type='checkbox'>`
   }
 
-  App.msg(s)
+  s += `</label></div>`
+
+  App.msg(s, false, `Options`)
 
   $(`#chk_fit`).on(`change`, function() {
     App.options.fit = $(this).prop(`checked`)
@@ -872,12 +845,11 @@ App.show_options = () => {
 App.show_about = () => {
   let s = ``
 
-  s += `<b>About</b><br><br>`
-  s += `Idea and development by madprops<br><br>`
-  s += `Version ` + App.version + `<br><br>`
-  s += `<a target='_blank' href='https://merkoba.com'>https://merkoba.com</a>`
+  s += `<div>Idea and development by <strong>madprops</strong></div>`
+  s += `<div class='about_version'>Version ` + App.version + `</div>`
+  s += `<div><a target='_blank' rel='noopener noreferrer' href='https://merkoba.com'>https://merkoba.com</a></div>`
 
-  App.msg(s)
+  App.msg(s, false, `About`)
 }
 
 App.get_highscores = (advanced) => {
@@ -991,13 +963,12 @@ App.show_highscores = (advanced) => {
   let s
 
   if (advanced) {
-    s = `<div id='hs_type_toggle' class='hs_type unselectable'>Advanced</div>`
+    s = `<div id='hs_type_toggle' class='hs_type unselectable' title='Switch to Core'>Advanced ⇄</div>`
   }
   else {
-    s = `<div id='hs_type_toggle' class='hs_type unselectable'>Core</div>`
+    s = `<div id='hs_type_toggle' class='hs_type unselectable' title='Switch to Advanced'>Core ⇄</div>`
   }
 
-  s += `<b class='unselectable'>High Scores</b>`
   s += `<div class='hs_select unselectable'><select id='hs_setting_select'>`
 
   s += `<option value='Overall'>Overall</option>`
@@ -1033,7 +1004,7 @@ App.show_highscores = (advanced) => {
   }
 
   s += `</select></div><div id='scores'></div>`
-  App.msg(s)
+  App.msg(s, false, `High Scores`)
 
   $(`#hs_type_toggle`).on(`click`, () => {
     if (advanced) {
@@ -1067,7 +1038,8 @@ App.show_highscores = (advanced) => {
 App.show_scores = (setting, advanced) => {
   App.hs_setting = setting
   let scores = App.get_setting_highscores(setting, advanced)
-  let s = ``
+  let s = `<div class='hs_list'>`
+  let actions = ``
 
   if (setting.indexOf(`Overall`) !== -1) {
     for (let i = 0; i < scores.length; i++) {
@@ -1076,12 +1048,9 @@ App.show_scores = (setting, advanced) => {
       let t, p, m
 
       if (hs === 0) {
-        s += `----`
+        s += `<div class='hs_item'><span class='hs_rank'>#` + (i + 1) + `</span><span class='hs_empty'>----</span></div>`
       }
       else {
-        s += `<span class='clickable_score' data-ss='` + ss + `'>`
-        s += `<div class='setting_small'>` + ss + `</div>`
-
         if (App.last_highscore !== ``) {
           let parts = App.last_highscore.split(`=`)
           t = parts[0]
@@ -1089,26 +1058,25 @@ App.show_scores = (setting, advanced) => {
           m = parts[2]
         }
 
-        if ((App.last_highscore !== ``) && (((m === `Advanced`) && advanced) || ((m === `Core`) && !advanced)) && (ss === t) && (hs === p)) {
-          s += `<span class='grey_highlight'>` + App.format(hs) + `</span>`
+        let recent = (App.last_highscore !== ``) && (((m === `Advanced`) && advanced) || ((m === `Core`) && !advanced)) && (ss === t) && (hs === p)
+        let cls = `hs_item clickable_score`
+
+        if (recent) {
+          cls += ` hs_recent`
         }
 
-        else {
-          s += `<span>` + App.format(hs) + `</span>`
-        }
-
-        s += `</span>`
-      }
-
-      if (i < scores.length - 1) {
-        s += `<br><br>`
+        s += `<div class='` + cls + `' data-ss='` + ss + `'>`
+        s += `<span class='hs_rank'>#` + (i + 1) + `</span>`
+        s += `<span class='setting_small'>` + ss + `</span>`
+        s += `<span class='hs_value'>` + App.format(hs) + `</span>`
+        s += `</div>`
       }
     }
 
-    s += `<br>`
+    s += `</div>`
 
     if (setting === `Overall`) {
-      s += `<br><div id='hs_clear' class='linkydiv unselectable'>Clear High Scores</div>`
+      actions += `<div id='hs_clear' class='linkydiv linky_danger unselectable'>Clear High Scores</div>`
     }
   }
   else {
@@ -1117,7 +1085,7 @@ App.show_scores = (setting, advanced) => {
       let t, p, m
 
       if (hs === 0) {
-        s += `----<br><br>`
+        s += `<div class='hs_item'><span class='hs_rank'>#` + (i + 1) + `</span><span class='hs_empty'>----</span></div>`
       }
       else {
         if (App.last_highscore !== ``) {
@@ -1127,25 +1095,30 @@ App.show_scores = (setting, advanced) => {
           m = parts[2]
         }
 
-        if ((App.last_highscore !== ``) && (((m === `Advanced`) && advanced) || ((m === `Core`) && !advanced)) && (setting === t) && (hs === p)) {
-          s += `<span class='grey_highlight'>` + App.format(hs) + `</span>`
-        }
-        else {
-          s += `<span>` + App.format(hs) + `</span>`
+        let recent = (App.last_highscore !== ``) && (((m === `Advanced`) && advanced) || ((m === `Core`) && !advanced)) && (setting === t) && (hs === p)
+        let cls = `hs_item`
+
+        if (recent) {
+          cls += ` hs_recent`
         }
 
-        s += `<br><br>`
+        s += `<div class='` + cls + `'>`
+        s += `<span class='hs_rank'>#` + (i + 1) + `</span>`
+        s += `<span class='hs_value'>` + App.format(hs) + `</span>`
+        s += `</div>`
       }
     }
 
-    s += `<div id='hs_play_again' class='linkydiv unselectable'>Play Again</div>`
+    s += `</div>`
+    actions += `<div id='hs_play_again' class='linkydiv unselectable'>Play Again</div>`
   }
 
-  s += `<br><div id='hs_copy_hs' class='linkydiv'>Copy To Clipboard</div>`
+  actions += `<div id='hs_copy_hs' class='linkydiv'>Copy To Clipboard</div>`
+  s += `<div class='modal_actions'>` + actions + `</div>`
 
   $(`#scores`).html(s)
   $(`#hs_setting_select`).val(setting)
-  $(`#msg`).scrollTop(0)
+  $(`#msg .modal_body`).scrollTop(0)
 
   $(`.clickable_score`).on(`click`, function() {
     App.show_scores($(this).data(`ss`), advanced)
@@ -1212,9 +1185,8 @@ App.show_report = () => {
   let pts = App.start_points
   let s = ``
 
-  s += `<b>Game Report</b><br>`
   s += `<div id='report_setting'>` + App.get_full_setting() + `</div>`
-  s += `<div class='grey_highlight'>` + App.start_count + ` (` + App.format(pts) + `)</div><br>`
+  s += `<div class='grey_highlight'>Tick ` + App.start_count + ` (` + App.format(pts) + `)</div>`
 
   let cnt = App.start_count
   let total_tpts_positive = 0
@@ -1228,10 +1200,8 @@ App.show_report = () => {
     if ((typeof item === `string`) && item.startsWith(`;`)) {
       cnt = item.replace(/;/g, ``)
 
-      s += `<div>Positive: ` + App.format(tpts_positive) + `</div><br>`
-      s += `<div>Negative: ` + App.format(tpts_negative) + `</div><br>`
-      s += `<div>Balance: ` + App.format(tpts_positive + tpts_negative) + `</div><br>`
-      s += `<div class='grey_highlight'>` + cnt + ` (` + App.format(pts) + `)</div><br>`
+      s += `<div class='report_summary'>Positive: ` + App.format(tpts_positive) + ` | Negative: ` + App.format(tpts_negative) + ` | Balance: ` + App.format(tpts_positive + tpts_negative) + `</div>`
+      s += `<div class='grey_highlight'>Tick ` + cnt + ` (` + App.format(pts) + `)</div>`
 
       tpts_positive = 0
       tpts_negative = 0
@@ -1240,47 +1210,45 @@ App.show_report = () => {
       pts += item
 
       if (item > 0) {
-        s += `<div class='green_color'>` + App.format(item) + `</div><br>`
+        s += `<div class='report_line green_color'>+` + App.format(item) + `</div>`
         tpts_positive += item
         total_tpts_positive += item
       }
       else {
-        s += `<div class='red_color'>` + App.format(item) + `</div><br>`
+        s += `<div class='report_line red_color'>` + App.format(item) + `</div>`
         tpts_negative += item
         total_tpts_negative += item
       }
     }
   }
 
-  s += `<div>Positive: ` + App.format(tpts_positive) + `</div><br>`
-  s += `<div>Negative: ` + App.format(tpts_negative) + `</div><br>`
-  s += `<div>Balance: ` + App.format(tpts_positive + tpts_negative) + `</div><br>`
+  s += `<div class='report_summary'>Positive: ` + App.format(tpts_positive) + ` | Negative: ` + App.format(tpts_negative) + ` | Balance: ` + App.format(tpts_positive + tpts_negative) + `</div>`
+  s += `<div class='modal_actions'><div id='rep_copy' class='linkydiv'>Copy To Clipboard</div></div>`
 
-  s += `<div id='rep_copy' class='linkydiv'>Copy To Clipboard</div>`
+  App.msg(s, false, `Game Report`)
 
-  App.msg(s)
-
-  s = `<br><div class='grey_highlight'>Overview</div><br>`
+  let ov = `<div class='report_overview'>`
 
   if (App.options.advanced) {
-    s += `<div>Elements Lit: ` + App.num_lit + `</div><br>`
-    s += `<div>Lit Trios Sold: ` + App.num_lit_trios + `</div><br>`
-    s += `<div>Lit Points: ` + App.format(App.gained_from_lit) + `</div><br>`
-    s += `<div>Elements Gone: ` + $(`.gone`).length + `</div><br>`
+    ov += `<div class='report_stat'><div class='report_stat_label'>Elements Lit</div><div class='report_stat_val'>` + App.num_lit + `</div></div>`
+    ov += `<div class='report_stat'><div class='report_stat_label'>Lit Trios Sold</div><div class='report_stat_val'>` + App.num_lit_trios + `</div></div>`
+    ov += `<div class='report_stat'><div class='report_stat_label'>Lit Points</div><div class='report_stat_val'>` + App.format(App.gained_from_lit) + `</div></div>`
+    ov += `<div class='report_stat'><div class='report_stat_label'>Elements Gone</div><div class='report_stat_val'>` + $(`.gone`).length + `</div></div>`
   }
 
-  s += `<div>Total Positive: ` + App.format(total_tpts_positive) + `</div><br>`
-  s += `<div>Total Negative: ` + App.format(total_tpts_negative) + `</div><br>`
+  ov += `<div class='report_stat'><div class='report_stat_label'>Total Positive</div><div class='report_stat_val green_color'>` + App.format(total_tpts_positive) + `</div></div>`
+  ov += `<div class='report_stat'><div class='report_stat_label'>Total Negative</div><div class='report_stat_val red_color'>` + App.format(total_tpts_negative) + `</div></div>`
 
   if (App.options.advanced) {
-    s += `<div>Balance: ` + App.format(total_tpts_positive + total_tpts_negative) + `</div><br>`
-    s += `<div>Bonus: ` + App.bonus + `% (` + App.format(App.bonus_points) + `)</div><br>`
+    ov += `<div class='report_stat'><div class='report_stat_label'>Balance</div><div class='report_stat_val'>` + App.format(total_tpts_positive + total_tpts_negative) + `</div></div>`
+    ov += `<div class='report_stat'><div class='report_stat_label'>Bonus</div><div class='report_stat_val'>` + App.bonus + `% (` + App.format(App.bonus_points) + `)</div></div>`
   }
 
-  s += `<div>Final Balance: ` + App.format(App.points) + `</div><br>`
-  s += `<div>Ticks Skipped: ` + App.ticks_skipped + `</div><br>`
+  ov += `<div class='report_stat'><div class='report_stat_label'>Final Balance</div><div class='report_stat_val'>` + App.format(App.points) + `</div></div>`
+  ov += `<div class='report_stat'><div class='report_stat_label'>Ticks Skipped</div><div class='report_stat_val'>` + App.ticks_skipped + `</div></div>`
+  ov += `</div>`
 
-  $(s).insertAfter($(`#report_setting`))
+  $(ov).insertAfter($(`#report_setting`))
 
   $(`#rep_copy`).on(`click`, () => {
     App.copy_report()
@@ -1288,7 +1256,8 @@ App.show_report = () => {
 }
 
 App.copy_report = () => {
-  App.copy_to_clipboard(document.getElementById(`msg`).innerText.replace(`Game Report`, ``).replace(`Copy To Clipboard`, ``).replace(/\n\s*\n/g, `\n`).trim())
+  let body = document.querySelector(`#msg .modal_body`)
+  App.copy_to_clipboard(body.innerText.replace(`Copy To Clipboard`, ``).replace(/\n\s*\n/g, `\n`).trim())
 }
 
 App.set_speed = () => {
@@ -1312,10 +1281,20 @@ App.on_finish = () => {
   App.start_music_fadeout()
   App.set_cursors_default()
 
-  $(`#start`).html(`Play Again`)
+  $(`#start`).html(`Play Again`).removeClass(`btn_stop`)
 }
 
 App.ended = () => {
+  let cleared = $(`.gone`).length === App.elements.length
+  let end_title
+
+  if (cleared) {
+    end_title = `Board Cleared!`
+  }
+  else {
+    end_title = `Time's Up!`
+  }
+
   App.on_finish()
 
   if ((App.points > 0) && (App.bonus > 0)) {
@@ -1325,17 +1304,18 @@ App.ended = () => {
   }
 
   $(`#title`).html(`Game Ended`)
+  App.set_title_state(`ended`)
+
+  let score_html = `<div class='end_score_box'><div class='end_score_label'>Final Score</div><div class='end_score_value'>` + App.format(App.points) + `</div>`
 
   if (App.options.hints) {
-    let s = ``
+    let s = score_html + `</div><div class='btn_stack'>`
+    s += `<button id='end_play_again' class='dialog_btn btn_primary menu_button'>Play Again</button>`
+    s += `<button id='end_hint_dis' class='dialog_btn menu_button'>Disable Hints</button>`
+    s += `<button id='end_rep' class='dialog_btn menu_button'>Game Report</button>`
+    s += `</div>`
 
-    s += `Time's up!<br><br>Score: ` + App.format(App.points) + `<br><br><br>`
-    s += `<button id='end_play_again' class='dialog_btn menu_button'>Play Again</button>`
-    s += `<span id='hint_dis'><br><br><button id='end_hint_dis' class='dialog_btn menu_button'>Disable Hints</button></span>`
-    s += `<br><br><button id='end_rep' class='dialog_btn menu_button'>Game Report</button>`
-
-    App.msg(s, true)
-    App.msg_align_btns()
+    App.msg(s, true, end_title)
     App.play(`ended`)
 
     $(`#end_play_again`).on(`click`, () => {
@@ -1353,7 +1333,7 @@ App.ended = () => {
     return
   }
 
-  let shs = `<br><br><button id='end_show_hs' class='dialog_btn menu_button'>High Scores</button><br><br><button id='end_rep' class='dialog_btn menu_button'>Game Report</button>`
+  let btns = `<div class='btn_stack'><button id='end_play_again' class='dialog_btn btn_primary menu_button'>Play Again</button><button id='end_show_hs' class='dialog_btn menu_button'>High Scores</button><button id='end_rep' class='dialog_btn menu_button'>Game Report</button></div>`
   let setting = App.get_setting()
   let hs = App.get_setting_highscores(setting, App.options.advanced)
   let overall = App.highscores.Overall
@@ -1361,8 +1341,7 @@ App.ended = () => {
 
   if (!App.options.hints && (App.points > hs[hs.length - 1])) {
     if (App.points > hs[0]) {
-      App.msg(`Time's up!<br><br>Score: ` + App.format(App.points) + `<br><br>New high score!<br><br><br><button id='end_play_again' class='dialog_btn menu_button'>Play Again</button>` + shs, true)
-      App.msg_align_btns()
+      App.msg(score_html + `<div class='end_badge'>New High Score!</div></div>` + btns, true, end_title)
       App.play(`highscore`)
 
       hs.push(App.points)
@@ -1377,8 +1356,7 @@ App.ended = () => {
       }
     }
     else {
-      App.msg(`Time's up!<br><br>Score: ` + App.format(App.points) + `<br><br><br><button id='end_play_again' class='dialog_btn menu_button'>Play Again</button>` + shs, true)
-      App.msg_align_btns()
+      App.msg(score_html + `</div>` + btns, true, end_title)
       App.play(`ended`)
 
       if (hs.indexOf(App.points) === -1) {
@@ -1397,8 +1375,7 @@ App.ended = () => {
     }
   }
   else {
-    App.msg(`Time's up!<br><br>Score: ` + App.format(App.points) + `<br><br><br><button id='end_play_again' class='dialog_btn menu_button'>Play Again</button>` + shs, true)
-    App.msg_align_btns()
+    App.msg(score_html + `</div>` + btns, true, end_title)
     App.play(`ended`)
   }
 
@@ -1523,21 +1500,28 @@ App.hide_overlay = (force = false) => {
   }
 }
 
-App.msg = (txt, temp_disable = false) => {
+App.msg = (txt, temp_disable = false, title = ``) => {
   App.hide_foverlay()
 
+  let header = `<div class='modal_header'><div class='modal_title'>` + title + `</div><button class='modal_close' aria-label='Close'>&times;</button></div>`
+  let content = header + `<div class='modal_body'>` + txt + `</div>`
+
   $(`#overlay`).css(`display`, `block`)
-  $(`#msg`).html(txt)
-  $(`#msg`).css(`display`, `block`)
-  $(`#msg`).scrollTop(0)
+  $(`#msg`).html(content)
+  $(`#msg`).css(`display`, `flex`)
+  $(`#msg .modal_body`).scrollTop(0)
   $(`#msg`)[0].focus()
 
+  $(`#msg .modal_close`).on(`click`, () => {
+    App.hide_overlay()
+  })
+
   if (temp_disable) {
-    $(`.dialog_btn`).prop(`disabled`, true)
+    $(`.dialog_btn, .modal_close`).prop(`disabled`, true)
     App.msg_closeable = false
 
     setTimeout(() => {
-      $(`.dialog_btn`).prop(`disabled`, false)
+      $(`.dialog_btn, .modal_close`).prop(`disabled`, false)
       App.msg_closeable = true
     }, 1000)
   }
@@ -1579,7 +1563,7 @@ App.hide_foverlay = () => {
   }
 }
 
-App.fmsg = (txt, el) => {
+App.fmsg = (txt, el, title = ``) => {
   App.hide_overlay()
 
   if (el === App.fmsg_mode) {
@@ -1587,13 +1571,20 @@ App.fmsg = (txt, el) => {
     return false
   }
 
-  $(`#fmsg`).css(`display`, `block`)
+  let header = `<div class='fmsg_header'><span class='fmsg_title'>` + title + `</span><button class='fmsg_close' aria-label='Close'>&times;</button></div>`
+  let content = header + `<div class='fmsg_body'>` + txt + `</div>`
+
+  $(`#fmsg`).css(`display`, `flex`)
   $(`#fmsg`).css(`left`, `auto`)
   $(`#fmsg`).css(`right`, `auto`)
-  $(`#fmsg`).html(txt)
+  $(`#fmsg`).html(content)
   $(`#foverlay`).css(`display`, `block`)
-  $(`#fmsg`).scrollTop(0)
+  $(`#fmsg .fmsg_body`).scrollTop(0)
   $(`#fmsg`)[0].focus()
+
+  $(`#fmsg .fmsg_close`).on(`click`, () => {
+    App.hide_foverlay()
+  })
 
   App.fmsg_open = true
   App.fmsg_mode = el
@@ -1620,16 +1611,17 @@ App.fmsg_align_btns = (alt = false) => {
 }
 
 App.position_fmsg = (el) => {
-  $(`#fmsg`).css(`top`, $(`#top`).outerHeight() - 1)
-  let left = $(`#` + el).position().left - ($(`#fmsg`).outerWidth() / 2) + ($(`#` + el).width() / 2)
+  $(`#fmsg`).css(`top`, $(`#top`).outerHeight() + 6)
+  let rect = $(`#` + el)[0].getBoundingClientRect()
+  let left = rect.left - ($(`#fmsg`).outerWidth() / 2) + (rect.width / 2)
 
-  if (left < 0) {
-    left = 0
+  if (left < 8) {
+    left = 8
   }
 
-  if ((left + $(`#fmsg`).outerWidth()) > document.documentElement.clientWidth) {
+  if ((left + $(`#fmsg`).outerWidth()) > (document.documentElement.clientWidth - 8)) {
     $(`#fmsg`).css(`left`, `auto`)
-    $(`#fmsg`).css(`right`, 0)
+    $(`#fmsg`).css(`right`, 8)
   }
   else {
     $(`#fmsg`).css(`left`, left)
@@ -1710,7 +1702,7 @@ App.music_fadeout = () => {
 }
 
 App.to_top = () => {
-  $(`body`).scrollTop(0)
+  window.scrollTo(0, 0)
 }
 
 App.update_counter = () => {
@@ -1720,14 +1712,17 @@ App.update_counter = () => {
 App.seed_picker = () => {
   let s = ``
 
-  s += `<input id='seed_input' placeholder='Number' type='number'><br><br>`
-  s += `<button id='seed_check_seed' class='dialog_btn menu_button_small'>Ok</button>&nbsp&nbsp`
-  s += `<button id='seed_random_seed' class='dialog_btn menu_button_small'>?</button><br><br>`
-  s += `<button id='seed_daily' class='dialog_btn menu_button'>Daily</button><br><br>`
-  s += `<button id='seed_random' class='dialog_btn menu_button'>Random</button>`
+  s += `<input id='seed_input' placeholder='0 – 999' type='number'>`
+  s += `<div class='btn_stack'>`
+  s += `<div class='btn_row'>`
+  s += `<button id='seed_check_seed' class='dialog_btn btn_primary'>Ok</button>`
+  s += `<button id='seed_random_seed' class='dialog_btn' title='Roll a random seed'>?</button>`
+  s += `</div>`
+  s += `<button id='seed_daily' class='dialog_btn'>Daily</button>`
+  s += `<button id='seed_random' class='dialog_btn'>Random</button>`
+  s += `</div>`
 
-  if (App.fmsg(s, `seed`)) {
-    App.fmsg_align_btns(true)
+  if (App.fmsg(s, `seed`, `Seed`)) {
     App.position_fmsg(`seed`)
   }
 
@@ -1848,15 +1843,23 @@ App.daily = () => {
 }
 
 App.speed_picker = () => {
-  let s = ``
+  let speeds = [`Slow`, `Normal`, `Fast`, `Linear`]
+  let s = `<div class='btn_stack'>`
 
-  s += `<button id='speed_slow' class='dialog_btn'>Slow</button><br><br>`
-  s += `<button id='speed_normal' class='dialog_btn'>Normal</button><br><br>`
-  s += `<button id='speed_fast' class='dialog_btn'>Fast</button><br><br>`
-  s += `<button id='speed_linear' class='dialog_btn'>Linear</button>`
+  for (let i = 0; i < speeds.length; i++) {
+    let sp = speeds[i]
+    let cls = `dialog_btn`
 
-  if (App.fmsg(s, `speed`)) {
-    App.fmsg_align_btns()
+    if (App.options.speed === sp) {
+      cls += ` btn_active`
+    }
+
+    s += `<button id='speed_` + sp.toLowerCase() + `' class='` + cls + `'>` + sp + `</button>`
+  }
+
+  s += `</div>`
+
+  if (App.fmsg(s, `speed`, `Speed`)) {
     App.position_fmsg(`speed`)
   }
 
@@ -1889,13 +1892,22 @@ App.change_speed = (what, save = true) => {
 }
 
 App.mode_picker = () => {
-  let s = ``
+  let core_cls = `dialog_btn`
+  let adv_cls = `dialog_btn`
 
-  s += `<button id='mode_core' class='dialog_btn'>Core</button><br><br>`
-  s += `<button id='mode_advanced' class='dialog_btn'>Advanced</button>`
+  if (App.options.advanced) {
+    adv_cls += ` btn_active`
+  }
+  else {
+    core_cls += ` btn_active`
+  }
 
-  if (App.fmsg(s, `mode`)) {
-    App.fmsg_align_btns()
+  let s = `<div class='btn_stack'>`
+  s += `<button id='mode_core' class='` + core_cls + `'>Core</button>`
+  s += `<button id='mode_advanced' class='` + adv_cls + `'>Advanced</button>`
+  s += `</div>`
+
+  if (App.fmsg(s, `mode`, `Mode`)) {
     App.position_fmsg(`mode`)
   }
 
@@ -1964,10 +1976,10 @@ App.key_detection = () => {
 
     if (!App.msg_open && !App.fmsg_open) {
       if ((e.key === `ArrowDown`) || (e.key === `s`)) {
-        $(`body`).scrollTop($(document).height() - $(window).height())
+        window.scrollTo(0, document.documentElement.scrollHeight)
       }
       else if ((e.key === `ArrowUp`) || (e.key === `w`)) {
-        $(`body`).scrollTop(0)
+        window.scrollTo(0, 0)
       }
     }
   })
@@ -1979,11 +1991,12 @@ App.stop = () => {
   App.stop_loop()
   App.stop_all_audio()
   App.hide_overlays()
-  $(`#main_container`).html(``)
+  $(`#main_container`).html(``).removeClass(`fit_grid`)
   $(`#title`).html(App.main_title)
-  $(`#points`).html(``)
-  $(`#start`).html(`Start`)
-  $(`body`).css(`background-image`, `url(splash.jpg)`)
+  App.set_title_state(`idle`)
+  $(`#points`).html(``).removeClass(`points_negative`)
+  $(`#start`).html(`Start`).removeClass(`btn_stop`)
+  $(`body`).removeClass(`fit_mode`).addClass(`splash_screen`)
 }
 
 App.stop_all_sounds = () => {
@@ -2004,16 +2017,15 @@ App.stop_all_audio = () => {
 }
 
 App.show_menu = () => {
-  let s = ``
+  let s = `<div id='msg_menu' class='btn_stack'>`
 
-  s += `<div id='msg_menu'></div>`
-  s += `<button id='menu_instructions' class='dialog_btn menu_button'>Instructions</button><br><br>`
-  s += `<button id='menu_highscores' class='dialog_btn menu_button'>High Scores</button><br><br>`
-  s += `<button id='menu_options' class='dialog_btn menu_button'>Options</button><br><br>`
+  s += `<button id='menu_instructions' class='dialog_btn menu_button'>Instructions</button>`
+  s += `<button id='menu_highscores' class='dialog_btn menu_button'>High Scores</button>`
+  s += `<button id='menu_options' class='dialog_btn menu_button'>Options</button>`
   s += `<button id='menu_about' class='dialog_btn menu_button'>About</button>`
+  s += `</div>`
 
-  App.msg(s)
-  App.msg_align_btns()
+  App.msg(s, false, `Menu`)
 
   $(`#menu_instructions`).on(`click`, () => {
     App.show_instructions()
@@ -2089,7 +2101,7 @@ App.play_with_hints = () => {
 App.disable_hints = () => {
   App.options.hints = false
   App.update_options()
-  $(`#hint_dis`).remove()
+  $(`#end_hint_dis`).remove()
 
   $(`.element_container`).each(function() {
     $(this).removeClass(`pulsating`)
@@ -2129,12 +2141,14 @@ App.toggle_pause = () => {
       App.pause_music()
       App.paused = true
       $(`#title`).html(`Paused`)
+      App.set_title_state(`paused`)
       App.set_cursors_default()
     }
     else {
       App.tick_timer.resume()
       App.resume_music()
       App.update_counter()
+      App.set_title_state(`playing`)
       App.paused = false
       App.set_cursors_pointer()
     }

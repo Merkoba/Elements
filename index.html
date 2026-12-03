@@ -1,7 +1,9 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 	<head>
 		<title>Elements</title>
 		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		<link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
 
 		<script src="libs/jquery.js"></script>
@@ -14,8 +16,8 @@
 		</script>
 
 		<script src="base.js"></script>
-		<link rel="stylesheet" href="style.css">
 		<link rel="stylesheet" href="contextmenu.css">
+		<link rel="stylesheet" href="style.css">
 
 		<script>
 			window.onload = () => {
@@ -24,13 +26,13 @@
 		</script>
 	</head>
 
-	<body>
-		<div id="top">
+	<body class="splash_screen">
+		<header id="top">
 			<div id="left_side">
-				<span id="seed" class="button">#</span>
-				<span id="speed" class="button">Normal</span>
-				<span id="mode" class="button">Core</span>
-				<span id="start" class="button">Start</span>
+				<span id="seed" class="button nav_pill" title="Select Seed">#</span>
+				<span id="speed" class="button nav_pill" title="Select Speed">Normal</span>
+				<span id="mode" class="button nav_pill" title="Select Mode">Core</span>
+				<span id="start" class="button start_pill">Start</span>
 			</div>
 
 			<div id="title_container">
@@ -38,14 +40,12 @@
 			</div>
 
 			<div id="right_side">
-				<span id="points"></span>
-				<span id="menu" class="button">Menu</span>
+				<span id="points" title="View High Scores"></span>
+				<span id="menu" class="button nav_pill">Menu</span>
 			</div>
-		</div>
+		</header>
 
-		<br><br><br><br>
-
-		<div id="main_container" tabindex=1></div>
+		<main id="main_container" tabindex="1"></main>
 		<div id="bottom"></div>
 
 		<audio preload class="sound" id="pup" src="pup.mp3?v=4"></audio>
@@ -59,7 +59,7 @@
 		<div id="overlay"></div>
 		<div id="foverlay"></div>
 
-		<div id="msg" tabindex=2></div>
-		<div id="fmsg" tabindex=2></div>
+		<div id="msg" tabindex="2"></div>
+		<div id="fmsg" tabindex="2"></div>
 	</body>
 </html>
