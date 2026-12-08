@@ -9,10 +9,10 @@ App.play = (what) => {
       App.mute_music()
     }
 
-    App.play_audio($(`#music`)[0])
+    App.play_audio(DOM.el(`#music`))
   }
   else if (App.options.sounds) {
-    App.play_audio($(`#` + what)[0])
+    App.play_audio(DOM.el(`#` + what))
   }
 }
 
@@ -32,27 +32,29 @@ App.safe_play = (audio) => {
 }
 
 App.music_control = () => {
-  $(`#music`)[0].ontimeupdate = function() {
-    if ((App.count > 0) && (this.currentTime > 73.2)) {
-      this.currentTime = 4.5
+  let music = DOM.el(`#music`)
+
+  DOM.ev(music, `timeupdate`, () => {
+    if ((App.count > 0) && (music.currentTime > 73.2)) {
+      music.currentTime = 4.5
     }
-  }
+  })
 }
 
 App.pause_music = () => {
-  $(`#music`)[0].pause()
+  DOM.el(`#music`).pause()
 }
 
 App.resume_music = () => {
-  App.safe_play($(`#music`)[0])
+  App.safe_play(DOM.el(`#music`))
 }
 
 App.mute_music = () => {
-  $(`#music`)[0].volume = 0
+  DOM.el(`#music`).volume = 0
 }
 
 App.unmute_music = () => {
-  $(`#music`)[0].volume = 1
+  DOM.el(`#music`).volume = 1
 }
 
 App.start_music_fadeout = () => {
@@ -64,32 +66,32 @@ App.start_music_fadeout = () => {
 }
 
 App.music_fadeout = () => {
-  let new_volume = $(`#music`)[0].volume - 0.01
+  let new_volume = DOM.el(`#music`).volume - 0.01
 
   if (new_volume >= 0) {
-    $(`#music`)[0].volume = new_volume
+    DOM.el(`#music`).volume = new_volume
   }
   else {
     if (App.music_fadeout_interval !== undefined) {
       clearInterval(App.music_fadeout_interval)
     }
 
-    $(`#music`)[0].volume = 0
-    $(`#music`)[0].pause()
-    $(`#music`)[0].currentTime = 0
+    DOM.el(`#music`).volume = 0
+    DOM.el(`#music`).pause()
+    DOM.el(`#music`).currentTime = 0
   }
 }
 
 App.stop_all_sounds = () => {
-  $(`.sound`).each(function() {
-    this.pause()
-    this.currentTime = 0
-  })
+  for (let sound of DOM.els(`.sound`)) {
+    sound.pause()
+    sound.currentTime = 0
+  }
 }
 
 App.stop_the_music = () => {
-  $(`#music`)[0].pause()
-  $(`#music`)[0].currentTime = 0
+  DOM.el(`#music`).pause()
+  DOM.el(`#music`).currentTime = 0
 }
 
 App.stop_all_audio = () => {

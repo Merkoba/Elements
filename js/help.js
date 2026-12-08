@@ -13,33 +13,33 @@ App.show_menu = () => {
 
   App.msg(s, false, `Menu`)
 
-  $(`#menu_tutorial`).on(`click`, () => {
+  DOM.ev(`#menu_tutorial`, `click`, () => {
     App.tut_start(0)
   })
 
-  $(`#menu_instructions`).on(`click`, () => {
+  DOM.ev(`#menu_instructions`, `click`, () => {
     App.show_instructions()
   })
 
-  $(`#menu_strategy`).on(`click`, () => {
+  DOM.ev(`#menu_strategy`, `click`, () => {
     App.show_strategy()
   })
 
-  $(`#menu_highscores`).on(`click`, () => {
+  DOM.ev(`#menu_highscores`, `click`, () => {
     App.show_highscores(App.options.advanced)
   })
 
-  $(`#menu_options`).on(`click`, () => {
+  DOM.ev(`#menu_options`, `click`, () => {
     App.show_options()
   })
 
-  $(`#menu_about`).on(`click`, () => {
+  DOM.ev(`#menu_about`, `click`, () => {
     App.show_about()
   })
 }
 
 App.toggle_menu = () => {
-  if ($(`#msg_menu`).length === 0) {
+  if (!DOM.el(`#msg_menu`)) {
     App.show_menu()
   }
   else {
@@ -80,7 +80,7 @@ App.show_instructions = () => {
 
   App.msg(s, false, `Instructions`)
 
-  $(`#inst_strategy`).on(`click`, () => {
+  DOM.ev(`#inst_strategy`, `click`, () => {
     App.show_strategy()
   })
 }
@@ -116,7 +116,7 @@ App.show_strategy = () => {
 
   App.msg(s, false, `Strategy & Meta`)
 
-  $(`#strat_inst`).on(`click`, () => {
+  DOM.ev(`#strat_inst`, `click`, () => {
     App.show_instructions()
   })
 }

@@ -96,7 +96,6 @@ export default [
         module: "readable",
         __dirname: "readable",
         createjs: "readable",
-        "$": "readable",
         io: "readable",
         setImmediate: "readable",
         YT: "readable",

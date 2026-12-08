@@ -115,7 +115,7 @@ App.show_highscores = (advanced) => {
   s += `</select></div><div id='scores'></div>`
   App.msg(s, false, `High Scores`)
 
-  $(`#hs_type_toggle`).on(`click`, () => {
+  DOM.ev(`#hs_type_toggle`, `click`, () => {
     if (advanced) {
       App.show_highscores(false)
     }
@@ -124,24 +124,19 @@ App.show_highscores = (advanced) => {
     }
   })
 
-  $(`#msg`).find(`option`).each(function() {
-    if ($(this).val() === setting) {
-      $(this).prop(`selected`, true)
+  let select = DOM.el(`#hs_setting_select`)
+
+  for (let option of DOM.els(`option`, `#msg`)) {
+    if (option.value === setting) {
+      option.selected = true
     }
+  }
+
+  App.show_scores(select.value, advanced)
+
+  DOM.ev(select, `change`, () => {
+    App.show_scores(select.value, advanced)
   })
-
-  App.show_scores($(`#hs_setting_select option:selected`).val(), advanced)
-
-  if (advanced) {
-    $(`#hs_setting_select`).on(`change`, () => {
-      App.show_scores($(`#hs_setting_select option:selected`).val(), true)
-    })
-  }
-  else {
-    $(`#hs_setting_select`).on(`change`, () => {
-      App.show_scores($(`#hs_setting_select option:selected`).val(), false)
-    })
-  }
 }
 
 App.show_scores = (setting, advanced) => {
@@ -225,23 +220,25 @@ App.show_scores = (setting, advanced) => {
   actions += `<div id='hs_copy_hs' class='linkydiv'>Copy To Clipboard</div>`
   s += `<div class='modal_actions'>` + actions + `</div>`
 
-  $(`#scores`).html(s)
-  $(`#hs_setting_select`).val(setting)
-  $(`#msg .modal_body`).scrollTop(0)
+  DOM.el(`#scores`).innerHTML = s
+  DOM.el(`#hs_setting_select`).value = setting
+  DOM.el(`#msg .modal_body`).scrollTop = 0
 
-  $(`.clickable_score`).on(`click`, function() {
-    App.show_scores($(this).data(`ss`), advanced)
-  })
+  for (let item of DOM.els(`.clickable_score`)) {
+    DOM.ev(item, `click`, () => {
+      App.show_scores(item.dataset.ss, advanced)
+    })
+  }
 
-  $(`#hs_clear`).on(`click`, () => {
+  DOM.ev(`#hs_clear`, `click`, () => {
     App.clear_highscores(advanced)
   })
 
-  $(`#hs_play_again`).on(`click`, () => {
+  DOM.ev(`#hs_play_again`, `click`, () => {
     App.start_setting(setting, advanced)
   })
 
-  $(`#hs_copy_hs`).on(`click`, () => {
+  DOM.ev(`#hs_copy_hs`, `click`, () => {
     App.copy_highscores(setting, advanced)
   })
 }

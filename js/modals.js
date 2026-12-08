@@ -1,11 +1,11 @@
 // Modal dialog (msg) and header popover (fmsg) system
 
 App.overlay_clicked = () => {
-  $(`#overlay`).on(`click`, () => {
+  DOM.ev(`#overlay`, `click`, () => {
     App.hide_overlay()
   })
 
-  $(`#foverlay`).on(`click`, () => {
+  DOM.ev(`#foverlay`, `click`, () => {
     App.hide_foverlay()
   })
 }
@@ -17,11 +17,17 @@ App.hide_overlays = () => {
 
 App.hide_overlay = (force = false) => {
   if (App.msg_open && (App.msg_closeable || force)) {
-    $(`#overlay`).css(`display`, `none`)
-    $(`#msg`).css(`display`, `none`)
-    $(`#msg`).html(``)
+    DOM.el(`#overlay`).style.display = `none`
+    DOM.el(`#msg`).style.display = `none`
+    DOM.empty(`#msg`)
     App.msg_open = false
     App.msg_closeable = false
+  }
+}
+
+App.set_dialog_btns_disabled = (disabled) => {
+  for (let btn of DOM.els(`.dialog_btn, .modal_close`)) {
+    btn.disabled = disabled
   }
 }
 
@@ -30,23 +36,24 @@ App.msg = (txt, temp_disable = false, title = ``) => {
 
   let header = `<div class='modal_header'><div class='modal_title'>` + title + `</div><button class='modal_close' aria-label='Close'>&times;</button></div>`
   let content = header + `<div class='modal_body'>` + txt + `</div>`
+  let msg = DOM.el(`#msg`)
 
-  $(`#overlay`).css(`display`, `block`)
-  $(`#msg`).html(content)
-  $(`#msg`).css(`display`, `flex`)
-  $(`#msg .modal_body`).scrollTop(0)
-  $(`#msg`)[0].focus()
+  DOM.el(`#overlay`).style.display = `block`
+  msg.innerHTML = content
+  msg.style.display = `flex`
+  DOM.el(`.modal_body`, msg).scrollTop = 0
+  msg.focus()
 
-  $(`#msg .modal_close`).on(`click`, () => {
+  DOM.ev(DOM.el(`.modal_close`, msg), `click`, () => {
     App.hide_overlay()
   })
 
   if (temp_disable) {
-    $(`.dialog_btn, .modal_close`).prop(`disabled`, true)
+    App.set_dialog_btns_disabled(true)
     App.msg_closeable = false
 
     setTimeout(() => {
-      $(`.dialog_btn, .modal_close`).prop(`disabled`, false)
+      App.set_dialog_btns_disabled(false)
       App.msg_closeable = true
     }, 1000)
   }
@@ -58,30 +65,49 @@ App.msg = (txt, temp_disable = false, title = ``) => {
   App.msg_open = true
 }
 
-App.msg_align_btns = (alt = false) => {
+// Give every dialog button in a container the same width (or freeze each at its own width)
+App.align_btns = (container, alt = false) => {
+  let btns = DOM.els(`.dialog_btn`, container)
+
   if (alt) {
-    $(`#msg`).find(`.dialog_btn`).each(function() {
-      $(this).width($(this).outerWidth())
-    })
+    for (let btn of btns) {
+      App.set_outer_width(btn, btn.offsetWidth)
+    }
   }
   else {
     let w = 0
 
-    $(`#msg`).find(`.dialog_btn`).each(function() {
-      w = Math.max(w, $(this).outerWidth())
-    })
+    for (let btn of btns) {
+      w = Math.max(w, btn.offsetWidth)
+    }
 
-    $(`#msg`).find(`.dialog_btn`).each(function() {
-      $(this).width(w)
-    })
+    for (let btn of btns) {
+      App.set_outer_width(btn, w)
+    }
   }
+}
+
+// Set a border-box width regardless of the element's box-sizing
+App.set_outer_width = (el, w) => {
+  let style = getComputedStyle(el)
+
+  if (style.boxSizing !== `border-box`) {
+    w -= parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+    w -= parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
+  }
+
+  el.style.width = `${w}px`
+}
+
+App.msg_align_btns = (alt = false) => {
+  App.align_btns(`#msg`, alt)
 }
 
 App.hide_foverlay = () => {
   if (App.fmsg_open) {
-    $(`#foverlay`).css(`display`, `none`)
-    $(`#fmsg`).css(`display`, `none`)
-    $(`#fmsg`).html(``)
+    DOM.el(`#foverlay`).style.display = `none`
+    DOM.el(`#fmsg`).style.display = `none`
+    DOM.empty(`#fmsg`)
     App.fmsg_open = false
     App.fmsg_mode = null
   }
@@ -97,16 +123,17 @@ App.fmsg = (txt, el, title = ``) => {
 
   let header = `<div class='fmsg_header'><span class='fmsg_title'>` + title + `</span><button class='fmsg_close' aria-label='Close'>&times;</button></div>`
   let content = header + `<div class='fmsg_body'>` + txt + `</div>`
+  let fmsg = DOM.el(`#fmsg`)
 
-  $(`#fmsg`).css(`display`, `flex`)
-  $(`#fmsg`).css(`left`, `auto`)
-  $(`#fmsg`).css(`right`, `auto`)
-  $(`#fmsg`).html(content)
-  $(`#foverlay`).css(`display`, `block`)
-  $(`#fmsg .fmsg_body`).scrollTop(0)
-  $(`#fmsg`)[0].focus()
+  fmsg.style.display = `flex`
+  fmsg.style.left = `auto`
+  fmsg.style.right = `auto`
+  fmsg.innerHTML = content
+  DOM.el(`#foverlay`).style.display = `block`
+  DOM.el(`.fmsg_body`, fmsg).scrollTop = 0
+  fmsg.focus()
 
-  $(`#fmsg .fmsg_close`).on(`click`, () => {
+  DOM.ev(DOM.el(`.fmsg_close`, fmsg), `click`, () => {
     App.hide_foverlay()
   })
 
@@ -116,38 +143,24 @@ App.fmsg = (txt, el, title = ``) => {
 }
 
 App.fmsg_align_btns = (alt = false) => {
-  if (alt) {
-    $(`#fmsg`).find(`.dialog_btn`).each(function() {
-      $(this).width($(this).outerWidth())
-    })
-  }
-  else {
-    let w = 0
-
-    $(`#fmsg`).find(`.dialog_btn`).each(function() {
-      w = Math.max(w, $(this).outerWidth())
-    })
-
-    $(`#fmsg`).find(`.dialog_btn`).each(function() {
-      $(this).width(w)
-    })
-  }
+  App.align_btns(`#fmsg`, alt)
 }
 
 App.position_fmsg = (el) => {
-  $(`#fmsg`).css(`top`, $(`#top`).outerHeight() + 6)
-  let rect = $(`#` + el)[0].getBoundingClientRect()
-  let left = rect.left - ($(`#fmsg`).outerWidth() / 2) + (rect.width / 2)
+  let fmsg = DOM.el(`#fmsg`)
+  fmsg.style.top = `${DOM.el(`#top`).offsetHeight + 6}px`
+  let rect = DOM.el(`#` + el).getBoundingClientRect()
+  let left = rect.left - (fmsg.offsetWidth / 2) + (rect.width / 2)
 
   if (left < 8) {
     left = 8
   }
 
-  if ((left + $(`#fmsg`).outerWidth()) > (document.documentElement.clientWidth - 8)) {
-    $(`#fmsg`).css(`left`, `auto`)
-    $(`#fmsg`).css(`right`, 8)
+  if ((left + fmsg.offsetWidth) > (document.documentElement.clientWidth - 8)) {
+    fmsg.style.left = `auto`
+    fmsg.style.right = `8px`
   }
   else {
-    $(`#fmsg`).css(`left`, left)
+    fmsg.style.left = `${left}px`
   }
 }

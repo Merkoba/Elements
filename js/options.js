@@ -81,14 +81,14 @@ App.show_options = () => {
 
   App.msg(s, false, `Options`)
 
-  $(`#chk_fit`).on(`change`, function() {
-    App.options.fit = $(this).prop(`checked`)
+  DOM.ev(`#chk_fit`, `change`, (e) => {
+    App.options.fit = e.target.checked
     App.update_options()
     App.fit()
   })
 
-  $(`#chk_sounds`).on(`change`, function() {
-    App.options.sounds = $(this).prop(`checked`)
+  DOM.ev(`#chk_sounds`, `change`, (e) => {
+    App.options.sounds = e.target.checked
     App.update_options()
 
     if (!App.options.sounds) {
@@ -96,8 +96,8 @@ App.show_options = () => {
     }
   })
 
-  $(`#chk_music`).on(`change`, function() {
-    App.options.music = $(this).prop(`checked`)
+  DOM.ev(`#chk_music`, `change`, (e) => {
+    App.options.music = e.target.checked
     App.update_options()
 
     if (!App.options.music) {
@@ -108,8 +108,8 @@ App.show_options = () => {
     }
   })
 
-  $(`#chk_hints`).on(`change`, function() {
-    App.options.hints = $(this).prop(`checked`)
+  DOM.ev(`#chk_hints`, `change`, (e) => {
+    App.options.hints = e.target.checked
     App.update_options()
 
     if (App.playing) {

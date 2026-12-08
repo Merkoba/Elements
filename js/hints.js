@@ -1,8 +1,8 @@
 // Learning hints (pulsing tiles)
 
 App.check_hint = (element) => {
-  let cont = $(`.element_container`).get(element.id)
-  $(cont).removeClass(`pulsating`)
+  let cont = DOM.els(`.element_container`)[element.id]
+  DOM.remove_class(cont, `pulsating`)
 
   if (element.gone || element.frozen || element.deactivated) {
     return
@@ -10,14 +10,14 @@ App.check_hint = (element) => {
 
   if (App.count > 1) {
     if ((element.direction === `down`) && element.owned) {
-      $(cont).addClass(`pulsating`)
+      DOM.add_class(cont, `pulsating`)
     }
     else if ((element.profit === 0) && (element.direction === `up`) && !element.owned) {
-      $(cont).addClass(`pulsating`)
+      DOM.add_class(cont, `pulsating`)
     }
     else if ((element.profit > 0) && (element.profit < 1000000) && (element.direction === `up`) && !element.owned) {
       if (App.points >= element.profit * 5) {
-        $(cont).addClass(`pulsating`)
+        DOM.add_class(cont, `pulsating`)
       }
     }
   }
@@ -33,10 +33,10 @@ App.check_hint = (element) => {
         return
       }
 
-      $(cont).addClass(`pulsating`)
+      DOM.add_class(cont, `pulsating`)
     }
     else if ((element.profit === 0) && (element.direction === `up`)) {
-      $(cont).addClass(`pulsating`)
+      DOM.add_class(cont, `pulsating`)
     }
   }
 }
@@ -60,9 +60,9 @@ App.play_with_hints = () => {
 App.disable_hints = () => {
   App.options.hints = false
   App.update_options()
-  $(`#end_hint_dis`).remove()
+  DOM.remove(`#end_hint_dis`)
 
-  $(`.element_container`).each(function() {
-    $(this).removeClass(`pulsating`)
-  })
+  for (let cont of DOM.els(`.element_container`)) {
+    DOM.remove_class(cont, `pulsating`)
+  }
 }

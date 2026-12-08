@@ -64,7 +64,8 @@ App.fix_direction = (element) => {
 
 // Draws App.elements as tiles from their current state (also used by the tutorial)
 App.render_board = (show_buttons) => {
-  $(`#main_container`).html(``)
+  let main = DOM.el(`#main_container`)
+  let html = ``
 
   for (let i = 0; i < App.elements.length; i++) {
     let element = App.elements[i]
@@ -127,24 +128,32 @@ App.render_board = (show_buttons) => {
     s += `<button class='` + btn_cls + `'` + btn_style + `>` + btn_txt + `</button>`
     s += `</div>`
 
-    $(`#main_container`).append(s)
+    html += s
   }
 
-  let id = 0
+  main.innerHTML = html
 
-  $(`.element_container`).each(function() {
+  for (let [id, cont] of App.containers().entries()) {
     // Intentionally accept all mouse buttons (left, right, middle) without filtering e.button.
     // This is part of the gameplay: it lets mouse players easily "double-click" (for example,
     // to quickly sell and buy back to freeze an element) by pressing left and right click together.
-    $(this).on(`mousedown`, function() {
+    DOM.ev(cont, `mousedown`, () => {
       if (App.playing && App.started && !App.paused) {
-        App.click_events(this)
+        App.click_events(cont)
       }
     })
 
-    $(this).data(`id`, id)
-    id += 1
-  })
+    DOM.dataset(cont, `id`, id)
+  }
+}
+
+// Element tiles in board order (index matches element.id)
+App.containers = () => {
+  return DOM.els(`.element_container`)
+}
+
+App.container = (id) => {
+  return App.containers()[id]
 }
 
 App.fit = () => {
@@ -152,20 +161,14 @@ App.fit = () => {
     return
   }
 
-  if ($(`#main_container`).html() !== ``) {
-    if (App.options.fit) {
-      $(`#main_container`).addClass(`fit_grid`)
-      $(`body`).addClass(`fit_mode`)
-    }
-    else {
-      $(`#main_container`).removeClass(`fit_grid`)
-      $(`body`).removeClass(`fit_mode`)
-    }
+  if (DOM.el(`#main_container`).innerHTML !== ``) {
+    DOM.toggle_class(`#main_container`, `fit_grid`, App.options.fit)
+    DOM.toggle_class(document.body, `fit_mode`, App.options.fit)
   }
 }
 
 App.click_events = (parent) => {
-  let element = App.elements[$(parent).data(`id`)]
+  let element = App.elements[DOM.dataset(parent, `id`)]
 
   if (element.gone || element.frozen || element.deactivated) {
     return
@@ -175,7 +178,7 @@ App.click_events = (parent) => {
     return
   }
 
-  let btn = $(parent).find(`.element_patent_btn`).get(0)
+  let btn = DOM.el(`.element_patent_btn`, parent)
 
   if (btn.innerHTML === `Buy Patent`) {
     App.sold_on_tick = []
@@ -200,8 +203,9 @@ App.click_events = (parent) => {
       if (element.soldonce && !element.lit) {
         element.frozen = true
 
-        $($(`.element_container`).get(element.id)).removeClass(`green red neutral`)
-        $($(`.element_container`).get(element.id)).addClass(`blue`)
+        let cont = App.container(element.id)
+        DOM.remove_class(cont, `green red neutral`)
+        DOM.add_class(cont, `blue`)
 
         if (element.profit === 1000000) {
           element.freeze_chain += 1
@@ -209,9 +213,9 @@ App.click_events = (parent) => {
       }
     }
 
-    $(parent).addClass(`owned`)
-    $(btn).addClass(`btn_sell`)
-    $(btn).html(`Sell Patent`)
+    DOM.add_class(parent, `owned`)
+    DOM.add_class(btn, `btn_sell`)
+    btn.innerHTML = `Sell Patent`
   }
   else {
     let price
@@ -231,9 +235,9 @@ App.click_events = (parent) => {
     App.report.push(price)
     element.owned = false
 
-    $(parent).removeClass(`owned`)
-    $(btn).removeClass(`btn_sell`)
-    $(btn).html(`Buy Patent`)
+    DOM.remove_class(parent, `owned`)
+    DOM.remove_class(btn, `btn_sell`)
+    btn.innerHTML = `Buy Patent`
 
     if (App.is_advanced()) {
       element.soldonce = true
@@ -262,13 +266,11 @@ App.click_events = (parent) => {
               App.sold_on_tick[1].deactivated = true
               App.sold_on_tick[2].deactivated = true
 
-              $($($(`.element_container`).get(id1)).find(`.element_patent_btn`).get(0)).remove()
-              $($($(`.element_container`).get(id2)).find(`.element_patent_btn`).get(0)).remove()
-              $($($(`.element_container`).get(id3)).find(`.element_patent_btn`).get(0)).remove()
-
-              $($(`.element_container`).get(id1)).addClass(`pulsetrio`)
-              $($(`.element_container`).get(id2)).addClass(`pulsetrio`)
-              $($(`.element_container`).get(id3)).addClass(`pulsetrio`)
+              for (let id of [id1, id2, id3]) {
+                let cont = App.container(id)
+                DOM.remove(DOM.el(`.element_patent_btn`, cont))
+                DOM.add_class(cont, `pulsetrio`)
+              }
 
               App.sold_on_tick = []
             }
@@ -314,13 +316,25 @@ App.change_profit = (element) => {
 
   if (element.profit <= -1000000) {
     element.direction = `up`
-    $($(`.element_container`).get(element.id)).find(`.element_direction`).removeClass(`dir_down`).addClass(`dir_up`).html(`▲ UP`)
+    App.set_direction_label(element, `dir_up`, `▲ UP`)
   }
 
   if (element.profit >= 1000000) {
     element.direction = `down`
-    $($(`.element_container`).get(element.id)).find(`.element_direction`).removeClass(`dir_up`).addClass(`dir_down`).html(`▼ DOWN`)
+    App.set_direction_label(element, `dir_down`, `▼ DOWN`)
   }
+}
+
+App.set_direction_label = (element, cls, text) => {
+  let dir = DOM.el(`.element_direction`, App.container(element.id))
+
+  if (!dir) {
+    return
+  }
+
+  DOM.remove_class(dir, `dir_up dir_down dir_lit`)
+  DOM.add_class(dir, cls)
+  dir.innerHTML = text
 }
 
 App.TickTimer = function(callback, delay) {
@@ -393,6 +407,7 @@ App.tick = () => {
   App.sold_on_tick = []
   App.lit_trios_on_tick = 0
   App.remove_pulsetrios()
+  let containers = App.containers()
 
   for (let i = 0; i < App.elements.length; i++) {
     let element = App.elements[i]
@@ -401,7 +416,7 @@ App.tick = () => {
       continue
     }
 
-    let cont = $(`.element_container`).get(i)
+    let cont = containers[i]
 
     if (element.lit) {
       App.gone(cont, element)
@@ -412,7 +427,7 @@ App.tick = () => {
 
     if (element.frozen) {
       element.frozen = false
-      $(cont).removeClass(`blue`)
+      DOM.remove_class(cont, `blue`)
 
       if (element.freeze_chain === 3) {
         element.lit = true
@@ -426,15 +441,15 @@ App.tick = () => {
       App.change_profit(element)
     }
 
-    $(cont).find(`.element_profit`).html(App.format(element.profit))
+    DOM.el(`.element_profit`, cont).innerHTML = App.format(element.profit)
 
     if (element.lit) {
-      $(cont).addClass(`yellow`)
-      $(cont).find(`.element_direction`).removeClass(`dir_up dir_down`).addClass(`dir_lit`).html(`★ LIT`)
+      DOM.add_class(cont, `yellow`)
+      App.set_direction_label(element, `dir_lit`, `★ LIT`)
     }
     else {
-      $(cont).removeClass(`green red neutral`)
-      $(cont).addClass(App.profit_class(element.profit))
+      DOM.remove_class(cont, `green red neutral`)
+      DOM.add_class(cont, App.profit_class(element.profit))
     }
 
     if (element.owned) {
@@ -465,18 +480,15 @@ App.subtract_count = () => {
 }
 
 App.gone = (cont, element) => {
-  $(cont).removeClass(`yellow`)
-  $(cont).removeClass(`owned`)
-  $(cont).removeClass(`cursor_pointer`)
-  $(cont).addClass(`cursor_default`)
-  $(cont).addClass(`gone`)
+  DOM.remove_class(cont, `yellow owned cursor_pointer`)
+  DOM.add_class(cont, `cursor_default gone`)
 
   if (element.bonus > 0) {
-    $(cont).html(`<div class='bonus'>` + element.bonus + `</div>`)
+    cont.innerHTML = `<div class='bonus'>` + element.bonus + `</div>`
     App.bonus += element.bonus
   }
   else {
-    $(cont).html(``)
+    DOM.empty(cont)
   }
 
   element.owned = false
@@ -490,15 +502,17 @@ App.gone = (cont, element) => {
 }
 
 App.make_all_gone = () => {
+  let containers = App.containers()
+
   for (let i = 0; i < App.elements.length; i++) {
-    App.gone($(`.element_container`).get(i), App.elements[i])
+    App.gone(containers[i], App.elements[i])
   }
 }
 
 App.remove_pulsetrios = () => {
-  $(`.pulsetrio`).each(function() {
-    $(this).removeClass(`pulsetrio`)
-  })
+  for (let cont of DOM.els(`.pulsetrio`)) {
+    DOM.remove_class(cont, `pulsetrio`)
+  }
 }
 
 App.check_state = () => {
@@ -511,7 +525,7 @@ App.check_state = () => {
   if (App.count === 0) {
     App.ended()
   }
-  else if ($(`.gone`).length === App.elements.length) {
+  else if (DOM.els(`.gone`).length === App.elements.length) {
     App.ended()
   }
   else {

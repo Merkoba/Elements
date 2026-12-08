@@ -256,8 +256,10 @@ App.tut_start = (lesson) => {
   App.playing = true
   App.started = true
 
-  $(`body`).removeClass(`splash_screen fit_mode`).addClass(`tutorial_mode`)
-  $(`#main_container`).removeClass(`fit_grid`).addClass(`tutorial_grid`)
+  DOM.remove_class(document.body, `splash_screen fit_mode`)
+  DOM.add_class(document.body, `tutorial_mode`)
+  DOM.remove_class(`#main_container`, `fit_grid`)
+  DOM.add_class(`#main_container`, `tutorial_grid`)
   App.render_board(true)
   App.set_cursors_pointer()
 
@@ -280,9 +282,12 @@ App.tut_exit = () => {
   App.points = 0
   App.bonus = 0
   App.count = 0
-  $(`#tutorial_bar`).html(``).css(`display`, `none`)
-  $(`#main_container`).html(``).removeClass(`tutorial_grid`)
-  $(`body`).removeClass(`tutorial_mode`)
+  let bar = DOM.el(`#tutorial_bar`)
+  DOM.empty(bar)
+  bar.style.display = `none`
+  DOM.empty(`#main_container`)
+  DOM.remove_class(`#main_container`, `tutorial_grid`)
+  DOM.remove_class(document.body, `tutorial_mode`)
 }
 
 App.tut_allow_click = (element) => {
@@ -364,10 +369,10 @@ App.tut_advance = () => {
 App.tut_set_nudge = (txt) => {
   App.tut.nudge = txt
   App.tut_render()
-  let el = $(`#tutorial_bar .tut_nudge`)
-  el.removeClass(`tut_shake`)
-  void el[0].offsetWidth
-  el.addClass(`tut_shake`)
+  let el = DOM.el(`#tutorial_bar .tut_nudge`)
+  DOM.remove_class(el, `tut_shake`)
+  void el.offsetWidth
+  DOM.add_class(el, `tut_shake`)
 }
 
 App.tut_get_done = () => {
@@ -468,41 +473,49 @@ App.tut_render = () => {
   s += `<button id='tut_exit' class='dialog_btn'>Exit</button>`
   s += `</div>`
 
-  $(`#tutorial_bar`).html(s).css(`display`, `block`)
+  let bar = DOM.el(`#tutorial_bar`)
+  bar.innerHTML = s
+  bar.style.display = `block`
 
-  $(`#tut_tick`).on(`click`, () => {
+  DOM.ev(`#tut_tick`, `click`, () => {
     App.tut_next_tick()
   })
 
-  $(`#tut_restart`).on(`click`, () => {
+  DOM.ev(`#tut_restart`, `click`, () => {
     App.tut_start(App.tut.lesson)
   })
 
-  $(`#tut_next_lesson`).on(`click`, () => {
+  DOM.ev(`#tut_next_lesson`, `click`, () => {
     App.tut_start(App.tut.lesson + 1)
   })
 
-  $(`#tut_meta`).on(`click`, () => {
+  DOM.ev(`#tut_meta`, `click`, () => {
     App.show_strategy()
   })
 
-  $(`#tut_play`).on(`click`, () => {
+  DOM.ev(`#tut_play`, `click`, () => {
     App.start()
   })
 
-  $(`#tut_exit`).on(`click`, () => {
+  DOM.ev(`#tut_exit`, `click`, () => {
     App.stop()
   })
 
-  $(`#tutorial_bar .tut_dot`).on(`click`, function() {
-    App.tut_start(parseInt($(this).data(`lesson`)))
-  })
+  for (let dot of DOM.els(`.tut_dot`, bar)) {
+    DOM.ev(dot, `click`, () => {
+      App.tut_start(parseInt(dot.dataset.lesson))
+    })
+  }
 
   App.tut_highlight(step)
 }
 
 App.tut_highlight = (step) => {
-  $(`.element_container`).removeClass(`tut_target tut_dim`)
+  let containers = App.containers()
+
+  for (let cont of containers) {
+    DOM.remove_class(cont, `tut_target tut_dim`)
+  }
 
   if (step.type !== `action`) {
     return
@@ -513,7 +526,7 @@ App.tut_highlight = (step) => {
       continue
     }
 
-    let cont = $(`.element_container`).get(el.id)
+    let cont = containers[el.id]
     let target = (step.targets || []).includes(el.id) && !el.frozen && !el.deactivated
 
     if (target && step.allow) {
@@ -521,10 +534,10 @@ App.tut_highlight = (step) => {
     }
 
     if (target) {
-      $(cont).addClass(`tut_target`)
+      DOM.add_class(cont, `tut_target`)
     }
     else {
-      $(cont).addClass(`tut_dim`)
+      DOM.add_class(cont, `tut_dim`)
     }
   }
 }
@@ -543,15 +556,15 @@ App.show_welcome = () => {
 
   App.msg(s, false, `Welcome to Elements`)
 
-  $(`#welcome_tutorial`).on(`click`, () => {
+  DOM.ev(`#welcome_tutorial`, `click`, () => {
     App.tut_start(0)
   })
 
-  $(`#welcome_play`).on(`click`, () => {
+  DOM.ev(`#welcome_play`, `click`, () => {
     App.start()
   })
 
-  $(`#welcome_rules`).on(`click`, () => {
+  DOM.ev(`#welcome_rules`, `click`, () => {
     App.show_instructions()
   })
 }

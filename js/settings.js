@@ -82,60 +82,69 @@ App.seed_picker = () => {
     App.position_fmsg(`seed`)
   }
 
-  $(`#seed_check_seed`).on(`click`, () => {
+  DOM.ev(`#seed_check_seed`, `click`, () => {
     App.check_seed()
   })
 
-  $(`#seed_random_seed`).on(`click`, () => {
+  DOM.ev(`#seed_random_seed`, `click`, () => {
     App.get_random_seed()
   })
 
-  $(`#seed_daily`).on(`click`, () => {
+  DOM.ev(`#seed_daily`, `click`, () => {
     App.daily()
   })
 
-  $(`#seed_random`).on(`click`, () => {
+  DOM.ev(`#seed_random`, `click`, () => {
     App.change_seed(-1)
   })
 
-  $(`#seed_input`).attr(`type`, `number`)
-  $(`#seed_input`).attr(`max`, App.max_seed)
-  $(`#seed_input`).attr(`min`, App.min_seed)
+  let input = DOM.el(`#seed_input`)
+  input.type = `number`
+  input.max = App.max_seed
+  input.min = App.min_seed
 
-  $(`#seed_input`).on(`input`, function() {
-    $(this).val(parseInt($(this).val()))
+  DOM.ev(input, `input`, () => {
+    input.value = parseInt(input.value)
 
-    if ($(this).val().length > 3) {
-      $(this).val($(this).val().substring(0, 3))
+    if (input.value.length > 3) {
+      input.value = input.value.substring(0, 3)
     }
   })
 
   if (App.options.seed !== -1) {
-    $(`#seed_input`).val(App.options.seed)
+    input.value = App.options.seed
   }
 
-  $(`#seed_input`).focus()
+  input.focus()
 }
 
 App.check_seed = () => {
-  let input = $(`#seed_input`).val().trim()
+  let input = DOM.el(`#seed_input`).value.trim()
 
   if (input === ``) {
-    $(`#seed_input`).focus()
+    App.focus_seed_input()
     return false
   }
 
   if (isNaN(input)) {
-    $(`#seed_input`).focus()
+    App.focus_seed_input()
     return false
   }
 
   if ((input < 0) || (input > App.max_seed)) {
-    $(`#seed_input`).focus()
+    App.focus_seed_input()
     return false
   }
 
   App.change_seed(input)
+}
+
+App.focus_seed_input = () => {
+  let input = DOM.el(`#seed_input`)
+
+  if (input) {
+    input.focus()
+  }
 }
 
 App.change_seed = (s, save = true) => {
@@ -148,7 +157,7 @@ App.change_seed = (s, save = true) => {
     seed = parseInt(s)
 
     if (isNaN(seed)) {
-      $(`#seed_input`).focus()
+      App.focus_seed_input()
       return false
     }
   }
@@ -156,13 +165,13 @@ App.change_seed = (s, save = true) => {
   App.options.seed = seed
 
   if (App.options.seed === -1) {
-    $(`#seed`).html(`#`)
+    DOM.el(`#seed`).innerHTML = `#`
   }
   else if (App.options.seed === 0.1) {
-    $(`#seed`).html(`Fun`)
+    DOM.el(`#seed`).innerHTML = `Fun`
   }
   else {
-    $(`#seed`).html(`#` + App.options.seed)
+    DOM.el(`#seed`).innerHTML = `#` + App.options.seed
   }
 
   if (save) {
@@ -176,7 +185,9 @@ App.get_random_seed = () => {
   Math.seedrandom()
   let r = App.get_random_int(App.min_seed, App.max_seed)
 
-  if (parseInt($(`#seed_input`).val()) === r) {
+  let input = DOM.el(`#seed_input`)
+
+  if (parseInt(input.value) === r) {
     r += 1
 
     if (r > App.max_seed) {
@@ -184,7 +195,8 @@ App.get_random_seed = () => {
     }
   }
 
-  $(`#seed_input`).val(r).focus()
+  input.value = r
+  input.focus()
 }
 
 App.get_daily = () => {
@@ -220,26 +232,26 @@ App.speed_picker = () => {
     App.position_fmsg(`speed`)
   }
 
-  $(`#speed_slow`).on(`click`, () => {
+  DOM.ev(`#speed_slow`, `click`, () => {
     App.change_speed(`Slow`)
   })
 
-  $(`#speed_normal`).on(`click`, () => {
+  DOM.ev(`#speed_normal`, `click`, () => {
     App.change_speed(`Normal`)
   })
 
-  $(`#speed_fast`).on(`click`, () => {
+  DOM.ev(`#speed_fast`, `click`, () => {
     App.change_speed(`Fast`)
   })
 
-  $(`#speed_linear`).on(`click`, () => {
+  DOM.ev(`#speed_linear`, `click`, () => {
     App.change_speed(`Linear`)
   })
 }
 
 App.change_speed = (what, save = true) => {
   App.options.speed = what
-  $(`#speed`).html(what)
+  DOM.el(`#speed`).innerHTML = what
 
   if (save) {
     App.update_options()
@@ -268,18 +280,18 @@ App.mode_picker = () => {
     App.position_fmsg(`mode`)
   }
 
-  $(`#mode_core`).on(`click`, () => {
+  DOM.ev(`#mode_core`, `click`, () => {
     App.change_mode(false)
   })
 
-  $(`#mode_advanced`).on(`click`, () => {
+  DOM.ev(`#mode_advanced`, `click`, () => {
     App.change_mode(true)
   })
 }
 
 App.change_mode = (advanced, save = true) => {
   App.options.advanced = advanced
-  $(`#mode`).html(App.get_mode_text())
+  DOM.el(`#mode`).innerHTML = App.get_mode_text()
 
   if (save) {
     App.update_options()

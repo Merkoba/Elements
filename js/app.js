@@ -25,7 +25,7 @@ App.check_firstime = () => {
 }
 
 App.check_start = () => {
-  if ($(`#start`).html() === `Stop`) {
+  if (DOM.el(`#start`).innerHTML === `Stop`) {
     App.stop()
   }
   else {
@@ -38,7 +38,7 @@ App.check_escape = () => {
     App.hide_overlay(true)
     App.hide_foverlay()
   }
-  else if ($(`#title`).html() !== App.main_title) {
+  else if (DOM.el(`#title`).innerHTML !== App.main_title) {
     App.stop()
   }
 }
@@ -49,7 +49,7 @@ App.hide_and_stop = () => {
     App.hide_foverlay()
   }
 
-  if ($(`#title`).html() !== App.main_title) {
+  if (DOM.el(`#title`).innerHTML !== App.main_title) {
     App.stop()
   }
 
@@ -57,19 +57,20 @@ App.hide_and_stop = () => {
 }
 
 App.set_title_state = (state) => {
-  $(`#title`).removeClass(`title_starting title_playing title_paused title_ended`)
+  let title = DOM.el(`#title`)
+  DOM.remove_class(title, `title_starting title_playing title_paused title_ended`)
 
   if (state === `starting`) {
-    $(`#title`).addClass(`title_starting`)
+    DOM.add_class(title, `title_starting`)
   }
   else if (state === `playing`) {
-    $(`#title`).addClass(`title_playing`)
+    DOM.add_class(title, `title_playing`)
   }
   else if (state === `paused`) {
-    $(`#title`).addClass(`title_paused`)
+    DOM.add_class(title, `title_paused`)
   }
   else if (state === `ended`) {
-    $(`#title`).addClass(`title_ended`)
+    DOM.add_class(title, `title_ended`)
   }
 }
 
@@ -81,15 +82,16 @@ App.start = () => {
   App.stop_loop()
   App.set_speed()
   App.hide_overlays()
-  $(`body`).removeClass(`splash_screen`)
+  DOM.remove_class(document.body, `splash_screen`)
   App.generate()
   App.fit()
 
-  $(`#title`).html(`Starting Game`)
+  DOM.el(`#title`).innerHTML = `Starting Game`
   App.set_title_state(`starting`)
-  $(`#points`).html(``).removeClass(`points_negative`)
-  $(`#start`).html(`Stop`).addClass(`btn_stop`)
-  $(`#main_container`).focus()
+  App.clear_points()
+  DOM.el(`#start`).innerHTML = `Stop`
+  DOM.add_class(`#start`, `btn_stop`)
+  DOM.el(`#main_container`).focus()
 
   App.to_top()
   App.play(`started`)
@@ -113,9 +115,9 @@ App.start = () => {
   App.lit_trios_on_tick = 0
 
   App.started_timeout = setTimeout(() => {
-    $(`.element_patent_btn`).each(function() {
-      $(this).css(`display`, `inline-block`)
-    })
+    for (let btn of DOM.els(`.element_patent_btn`)) {
+      btn.style.display = `inline-block`
+    }
 
     App.points = App.start_points
     App.count = App.start_count
@@ -141,12 +143,20 @@ App.stop = () => {
   App.stop_loop()
   App.stop_all_audio()
   App.hide_overlays()
-  $(`#main_container`).html(``).removeClass(`fit_grid`)
-  $(`#title`).html(App.main_title)
+  DOM.empty(`#main_container`)
+  DOM.remove_class(`#main_container`, `fit_grid`)
+  DOM.el(`#title`).innerHTML = App.main_title
   App.set_title_state(`idle`)
-  $(`#points`).html(``).removeClass(`points_negative`)
-  $(`#start`).html(`Start`).removeClass(`btn_stop`)
-  $(`body`).removeClass(`fit_mode`).addClass(`splash_screen`)
+  App.clear_points()
+  DOM.el(`#start`).innerHTML = `Start`
+  DOM.remove_class(`#start`, `btn_stop`)
+  DOM.remove_class(document.body, `fit_mode`)
+  DOM.add_class(document.body, `splash_screen`)
+}
+
+App.clear_points = () => {
+  DOM.empty(`#points`)
+  DOM.remove_class(`#points`, `points_negative`)
 }
 
 App.toggle_pause = () => {
@@ -159,7 +169,7 @@ App.toggle_pause = () => {
       App.tick_timer.pause()
       App.pause_music()
       App.paused = true
-      $(`#title`).html(`Paused`)
+      DOM.el(`#title`).innerHTML = `Paused`
       App.set_title_state(`paused`)
       App.set_cursors_default()
     }
@@ -176,11 +186,11 @@ App.toggle_pause = () => {
 
 App.update_counter = () => {
   if (App.tutorial_active()) {
-    $(`#title`).html(`Tutorial`)
+    DOM.el(`#title`).innerHTML = `Tutorial`
     return
   }
 
-  $(`#title`).html(App.count)
+  DOM.el(`#title`).innerHTML = App.count
 }
 
 App.update_points = () => {
@@ -190,30 +200,22 @@ App.update_points = () => {
     s += ` <span class='points_bonus'>(+` + App.bonus + `%)</span>`
   }
 
-  $(`#points`).html(s)
-
-  if (App.points < 0) {
-    $(`#points`).addClass(`points_negative`)
-  }
-  else {
-    $(`#points`).removeClass(`points_negative`)
-  }
+  DOM.el(`#points`).innerHTML = s
+  DOM.toggle_class(`#points`, `points_negative`, App.points < 0)
 }
 
 App.set_cursors_pointer = () => {
-  $(`.element_container`).each(function() {
-    if (!$(this).hasClass(`gone`)) {
-      $(this).removeClass(`cursor_default`).addClass(`cursor_pointer`)
-    }
-  })
+  for (let cont of DOM.els(`.element_container:not(.gone)`)) {
+    DOM.remove_class(cont, `cursor_default`)
+    DOM.add_class(cont, `cursor_pointer`)
+  }
 }
 
 App.set_cursors_default = () => {
-  $(`.element_container`).each(function() {
-    if (!$(this).hasClass(`gone`)) {
-      $(this).removeClass(`cursor_pointer`).addClass(`cursor_default`)
-    }
-  })
+  for (let cont of DOM.els(`.element_container:not(.gone)`)) {
+    DOM.remove_class(cont, `cursor_pointer`)
+    DOM.add_class(cont, `cursor_default`)
+  }
 }
 
 App.to_top = () => {

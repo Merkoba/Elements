@@ -9,11 +9,12 @@ App.on_finish = () => {
   App.start_music_fadeout()
   App.set_cursors_default()
 
-  $(`#start`).html(`Play Again`).removeClass(`btn_stop`)
+  DOM.el(`#start`).innerHTML = `Play Again`
+  DOM.remove_class(`#start`, `btn_stop`)
 }
 
 App.ended = () => {
-  let cleared = $(`.gone`).length === App.elements.length
+  let cleared = DOM.els(`.gone`).length === App.elements.length
   let end_title
 
   if (cleared) {
@@ -31,7 +32,7 @@ App.ended = () => {
     App.update_points()
   }
 
-  $(`#title`).html(`Game Ended`)
+  DOM.el(`#title`).innerHTML = `Game Ended`
   App.set_title_state(`ended`)
 
   let score_html = `<div class='end_score_box'><div class='end_score_label'>Final Score</div><div class='end_score_value'>` + App.format(App.points) + `</div>`
@@ -46,15 +47,15 @@ App.ended = () => {
     App.msg(s, true, end_title)
     App.play(`ended`)
 
-    $(`#end_play_again`).on(`click`, () => {
+    DOM.ev(`#end_play_again`, `click`, () => {
       App.start()
     })
 
-    $(`#end_hint_dis`).on(`click`, () => {
+    DOM.ev(`#end_hint_dis`, `click`, () => {
       App.disable_hints()
     })
 
-    $(`#end_rep`).on(`click`, () => {
+    DOM.ev(`#end_rep`, `click`, () => {
       App.show_report()
     })
 
@@ -107,15 +108,15 @@ App.ended = () => {
     App.play(`ended`)
   }
 
-  $(`#end_play_again`).on(`click`, () => {
+  DOM.ev(`#end_play_again`, `click`, () => {
     App.start()
   })
 
-  $(`#end_show_hs`).on(`click`, () => {
+  DOM.ev(`#end_show_hs`, `click`, () => {
     App.show_highscores(App.options.advanced)
   })
 
-  $(`#end_rep`).on(`click`, () => {
+  DOM.ev(`#end_rep`, `click`, () => {
     App.show_report()
   })
 
@@ -255,7 +256,7 @@ App.show_report = () => {
     ov += `<div class='report_stat'><div class='report_stat_label'>Elements Lit</div><div class='report_stat_val'>` + App.num_lit + `</div></div>`
     ov += `<div class='report_stat'><div class='report_stat_label'>Lit Trios Sold</div><div class='report_stat_val'>` + App.num_lit_trios + `</div></div>`
     ov += `<div class='report_stat'><div class='report_stat_label'>Lit Points</div><div class='report_stat_val'>` + App.format(App.gained_from_lit) + `</div></div>`
-    ov += `<div class='report_stat'><div class='report_stat_label'>Elements Gone</div><div class='report_stat_val'>` + $(`.gone`).length + `</div></div>`
+    ov += `<div class='report_stat'><div class='report_stat_label'>Elements Gone</div><div class='report_stat_val'>` + DOM.els(`.gone`).length + `</div></div>`
   }
 
   ov += `<div class='report_stat'><div class='report_stat_label'>Total Positive</div><div class='report_stat_val green_color'>` + App.format(total_tpts_positive) + `</div></div>`
@@ -270,9 +271,9 @@ App.show_report = () => {
   ov += `<div class='report_stat'><div class='report_stat_label'>Ticks Skipped</div><div class='report_stat_val'>` + App.ticks_skipped + `</div></div>`
   ov += `</div>`
 
-  $(ov).insertAfter($(`#report_setting`))
+  DOM.el(`#report_setting`).insertAdjacentHTML(`afterend`, ov)
 
-  $(`#rep_copy`).on(`click`, () => {
+  DOM.ev(`#rep_copy`, `click`, () => {
     App.copy_report()
   })
 }
