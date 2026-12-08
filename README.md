@@ -111,8 +111,9 @@ Adds combo-driven board control on top of Core rules:
 
 ## Features
 
+- **Interactive Tutorial** — New players get a welcome card offering a ~2 minute hands-on tutorial (replayable anytime from the Menu). Five short lessons on hand-built boards, with no timer — ticks advance only when you press **Next Tick** — teach every core technique: *Buy Low, Sell High*, *Freezing*, *Going Lit*, *Lit Trios*, and *Syncing Up*. Tutorial points never count toward high scores.
 - **4 Speed Modes** — `Slow` (12s/tick), `Normal` (8s/tick), `Fast` (5s/tick), and `Linear` (accelerates from 12s down to 5s over the run).
-- **Seeded Runs** — Play repeatable configurations with custom seeds (`#0`–`#999`), the **Daily** seed, or **Random** (`#`) runs.
+- **Seeded Runs** — Play repeatable configurations with custom seeds (`#0`–`#999`), the **Daily** seed (same for everyone worldwide, rolls over at `00:00 UTC`), or **Random** (`#`) runs.
 - **High Scores & Game Reports** — Separate `localStorage` leaderboards for Core and Advanced modes (Overall, per-speed, and per-seed), plus detailed tick-by-tick Game Reports with one-click clipboard export.
 - **In-Game Strategy Guide, Hints & Auto-Fit Grid** — Read the built-in **Strategy & Meta** guide (the `Meta` button in the header, or from the Menu), enable visual hints while learning (scores with hints enabled are excluded from leaderboards), toggle music/SFX, and automatically fit the 54-tile grid to your viewport.
 
@@ -125,6 +126,7 @@ Adds combo-driven board control on top of Core rules:
 | Buy / Sell Patent | Click any part of a tile (Left, Right, or Middle click) |
 | Start / Play Again | `Enter` |
 | Pause / Resume | `Space` or click the tick counter |
+| Next Tick (Tutorial) | `Space` or the `Next Tick` button |
 | Open / Close Menu | `Backspace` or click `Menu` |
 | Strategy & Meta Guide | Click `Meta` |
 | Close Window / Stop Game | `Escape` |
@@ -151,6 +153,30 @@ Settings and high scores are stored in your browser's `localStorage`; if that da
 
 ---
 
+## Project Structure
+
+Plain browser scripts sharing one global `App` object, loaded in order by `index.html` (no bundler, no modules):
+
+| File | Contents |
+| :--- | :--- |
+| `js/data.js` | Element list, constants and shared game state (loads first) |
+| `js/app.js` | Startup (`App.init`) and game lifecycle: start, stop, pause, HUD |
+| `js/board.js` | Game engine: board generation and rendering, clicks, ticks, tick timer |
+| `js/results.js` | End-of-game screen and Game Report |
+| `js/highscores.js` | High score storage and the High Scores window |
+| `js/settings.js` | Seed / speed / mode pickers, Daily seed, current setting |
+| `js/options.js` | Saved options and the Options window |
+| `js/hints.js` | Learning hints |
+| `js/tutorial.js` | Interactive tutorial and the first-visit welcome card |
+| `js/help.js` | Menu, Instructions, Strategy & Meta, About |
+| `js/modals.js` | Modal dialog and header popover system |
+| `js/audio.js` | Sound effects and music |
+| `js/input.js` | Keyboard, header clicks, context menu, resize |
+| `js/utils.js` | Small shared helpers |
+| `libs/` | Third-party: jQuery, seedrandom, contextMenu |
+
+---
+
 ## Development & Linting
 
 ESLint check and autofix scripts live in `utils/`:
@@ -166,7 +192,7 @@ nix develop --command ./utils/fix.sh
 
 ```bash
 npm install
-./utils/check.sh   # lint base.js (third-party code in libs/ is skipped)
+./utils/check.sh   # lint js/ (third-party code in libs/ is skipped)
 ./utils/fix.sh     # lint and autofix
 ```
 

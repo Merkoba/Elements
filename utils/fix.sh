@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-files=$(git ls-files -- "*.js")
+files=$(git ls-files --cached --others --exclude-standard -- "*.js")
 files=$(echo $files | tr " " "\n" | grep -v "libs/" | tr "\n" " ")
 
 if [ -n "$files" ]; then

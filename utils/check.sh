@@ -6,7 +6,7 @@ export NODE_OPTIONS="--no-warnings"
 
 # Pick one
 # files=$(git diff --name-only $last_tag HEAD -- '*.js')
-files=$(git ls-files -- "*.js")
+files=$(git ls-files --cached --others --exclude-standard -- "*.js")
 files=$(echo $files | tr " " "\n" | grep -v "libs/" | tr "\n" " ")
 
 if [ -n "$files" ]; then
