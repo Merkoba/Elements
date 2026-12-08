@@ -20,6 +20,19 @@ Instead of aligning tiles in *space* like Tetris or Puyo, you align them in **ti
 
 ---
 
+## Design Intent: Charge the Biggest Wave
+
+Elements is an **execution game**, not a strategy game. The optimal line in Advanced mode is no secret: gather as many elements as you can, sync them up, and release them all as one enormous Lit wave. Bigger waves are *meant* to win — the quadratic trio stacking is deliberate, not an oversight.
+
+The challenge is pulling it off. Every tile you bring into sync is more energy poured into a single final blast, and holding it together takes focus and precise, fast mouse control under a ticking clock. One misclick, one tile out of phase, one tick too slow — and your wave comes out a stack smaller than it could have been.
+
+- **Head-to-head**, two players chase the same goal: whoever charges and releases the bigger wave wins. When waves are equal, the small Core-economy details — a sale a bit higher here, a cheaper pause there — break the tie.
+- **Solo**, it's a personal score attack: build a bigger wave than last time and watch the billions pop up.
+
+Speed modes set the difficulty of the charge: `Slow` is where you learn to gather the whole board, `Fast` is where even the best hands start dropping tiles.
+
+---
+
 ## High-Score Metas
 
 The real depth of Elements opens up in **Advanced Mode**, where top runs push past **1,000,000,000+ points** by combining a few key metas:

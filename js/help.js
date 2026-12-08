@@ -90,6 +90,8 @@ App.show_strategy = () => {
 
   s += `<div class='strategy_callout'>Beneath the market theme, Elements is a <strong>real-time rhythmic combo game</strong>. Instead of matching tiles in space, you align waves of tiles in <strong>time</strong> so huge groups ignite into Lit Trios on the exact same tick.</div>`
 
+  s += `<div class='strategy_callout'>It's an <strong>execution game</strong>: the goal is no secret. Gather the board, sync it up, and release it as <strong>one giant wave</strong>. Bigger waves win, by design. Every tile you bring along charges the blast, and one misclick or one tick too slow costs you a stack.</div>`
+
   s += `<div class='inst_section_title'>1. Free Alignment at 0</div>`
   s += `<p>Selling and buying a tile in the same tick <strong>freezes</strong> it for the next tick. At <strong>0 profit</strong>, both buying and selling cost <strong>0</strong> — so you can stall early tiles at 0 for free until a whole group is rising together on the exact same cycle.</p>`
 
