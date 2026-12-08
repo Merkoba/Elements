@@ -1,6 +1,12 @@
 # Elements
 
+New Look:
+
 ![Elements](elements.jpg)
+
+Original Look:
+
+![Elements](elements_old.jpg)
 
 **An original real-time browser strategy game about buying and selling fictional elements — with freezing, Lit chains, trio combos, and quadratic bonus stacking.**
 
