@@ -72,7 +72,7 @@ App.speed_fast = 5000
 App.linear_diff = (App.speed_slow - App.speed_fast) / (App.start_count - 1)
 App.count = 0
 App.points = 0
-App.music_fadeout_interval
+App.music_fadeout_interval = undefined
 App.playing = false
 App.started = false
 App.paused = false
@@ -83,6 +83,7 @@ App.hs_setting = null
 App.fmsg_mode = null
 App.min_seed = 0
 App.max_seed = 999
+App.speeds = [`Slow`, `Normal`, `Fast`, `Linear`]
 
 App.init = () => {
   App.get_options()
@@ -278,12 +279,7 @@ App.generate = () => {
     let s = ``
     s += `<div class='element_container cursor_default`
 
-    if (element.profit > 0) {
-      s += ` green`
-    }
-    else {
-      s += ` red`
-    }
+    s += ` ` + App.profit_class(element.profit)
 
     if (App.options.hints && ((element.profit === 0) || (element.profit === 200000)) && (element.direction === `up`)) {
       s += ` pulsating`
@@ -362,8 +358,7 @@ App.click_events = (parent) => {
       if (element.soldonce && !element.lit) {
         element.frozen = true
 
-        $($(`.element_container`).get(element.id)).removeClass(`green`)
-        $($(`.element_container`).get(element.id)).removeClass(`red`)
+        $($(`.element_container`).get(element.id)).removeClass(`green red neutral`)
         $($(`.element_container`).get(element.id)).addClass(`blue`)
 
         if (element.profit === 1000000) {
@@ -448,6 +443,17 @@ App.click_events = (parent) => {
   }
 }
 
+App.profit_class = (profit) => {
+  if (profit > 0) {
+    return `green`
+  }
+  else if (profit < 0) {
+    return `red`
+  }
+
+  return `neutral`
+}
+
 App.change_profit = (element) => {
   let change
 
@@ -480,7 +486,11 @@ App.TickTimer = function(callback, delay) {
 
   this.pause = function() {
     clearTimeout(timer_id)
-    remaining -= new Date() - start
+
+    if (this.active) {
+      remaining -= new Date() - start
+    }
+
     this.active = false
   }
 
@@ -568,13 +578,9 @@ App.tick = () => {
       $(cont).addClass(`yellow`)
       $(cont).find(`.element_direction`).removeClass(`dir_up dir_down`).addClass(`dir_lit`).html(`★ LIT`)
     }
-    else if (element.profit > 0) {
-      $(cont).removeClass(`red`)
-      $(cont).addClass(`green`)
-    }
     else {
-      $(cont).removeClass(`green`)
-      $(cont).addClass(`red`)
+      $(cont).removeClass(`green red neutral`)
+      $(cont).addClass(App.profit_class(element.profit))
     }
 
     if (element.owned) {
@@ -715,7 +721,7 @@ App.show_instructions = () => {
   s += `<p>You own an element by buying its patent. Point earnings or losses of owned patents occur after each tick.</p>`
   s += `<p>The prices for each profit point are shown below:</p>`
   s += `<table cellspacing=0><tr><th>Profit</th><th>Buy Price</th><th>Sell Price</th></tr><tr><td>1,000,000</td><td>5,000,000</td><td>5,000,000</td></tr><tr><td>800,000</td><td>4,000,000</td><td>3,200,000</td></tr><tr><td>600,000</td><td>3,000,000</td><td>1,800,000</td></tr><tr><td>400,000</td><td>2,000,000</td><td>800,000</td></tr><tr><td>200,000</td><td>1,000,000</td><td>200,000</td></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>-200,000</td><td>200,000</td><td>0</td></tr><tr><td>-400,000</td><td>400,000</td><td>0</td></tr><tr><td>-600,000</td><td>600,000</td><td>0</td></tr><tr><td>-800,000</td><td>800,000</td><td>0</td></tr><tr><td>-1,000,000</td><td>1,000,000</td><td>0</td></tr></table>`
-  s += `<p>Changes in profit are either +200,000 or -200,000 per tick. The direction (UP or DOWN) shows whether profit will increase or decrease, reversing at 1,000,000 and -1,000,000.</p>`
+  s += `<p>Changes in profit are either +200,000 or -200,000 per tick. The direction (UP or DOWN) shows whether profit will increase or decrease, reversing at 1,000,000 and -1,000,000. Tiles are green when profit is positive, red when negative, and grey at 0.</p>`
   s += `<p>You can click any part of a tile with any mouse button to buy or sell — pressing left and right click together lets you double-click quickly.</p>`
   s += `<p>Change the seed (#) for predictable initial configurations, or change the speed (5, 8, or 12 seconds per tick; Linear scales from 12s down to 5s).</p>`
   s += `<p>If you end a tick with negative points, the tick counter decreases by 2 instead of 1. The game ends when the tick counter reaches 0.</p>`
@@ -752,18 +758,22 @@ App.show_strategy = () => {
   s += `<div class='inst_section_title'>1. Free Alignment at 0</div>`
   s += `<p>Selling and buying a tile in the same tick <strong>freezes</strong> it for the next tick. At <strong>0 profit</strong>, both buying and selling cost <strong>0</strong> — so you can stall early tiles at 0 for free until a whole group is rising together on the exact same cycle.</p>`
 
-  s += `<div class='inst_section_title'>2. The 1,000,000 Break-Even Freeze Loop</div>`
+  s += `<div class='inst_section_title'>2. Mid-Climb Sync Pauses (Phase Alignment)</div>`
+  s += `<p>Groups that are rising out of step will never hit 1,000,000 together. If some tiles sit at <strong>600,000 UP</strong> and others at <strong>800,000 UP</strong>, <strong>freeze the 800,000 ones for 1 tick</strong>: they hold at 800,000 while the 600,000 ones climb to meet them. Next tick the whole group is at 800,000, in sync, and they all reach <strong>1,000,000 on the same tick</strong> — ready to be frozen 3 times together and ignite into Lit Trios at once.</p>`
+  s += `<p>Each 200,000 gap = 1 tick of pause on the leaders (a 400,000 gap = 2 pauses, and so on). A pause costs Buy minus Sell price (200k: 800k, 400k: 1.2M, 600k: 1.2M, 800k: 800k, 1M: free), and the paused tile still pays its profit that tick. Pausing at 800,000 is the cheapest late fix. Always pause the <strong>leaders</strong>, never the laggards, and keep everything moving UP.</p>`
+
+  s += `<div class='inst_section_title'>3. The 1,000,000 Break-Even Freeze Loop</div>`
   s += `<p>At <strong>1,000,000</strong>, Buy Price (5M) equals Sell Price (5M). Freezing an owned 1,000,000 tile is <strong>net-zero cost</strong> while still paying <strong>+1,000,000</strong> every tick. Freeze it <strong>3 ticks in a row</strong> and it turns <strong>Lit</strong> (+5,000,000 tick payout and 25,000,000 sell value).</p>`
 
-  s += `<div class='inst_section_title'>3. Quadratic Trio Stacking (The Ultimate Meta)</div>`
+  s += `<div class='inst_section_title'>4. Quadratic Trio Stacking (The Ultimate Meta)</div>`
   s += `<p>Selling <strong>3 distinct Lit tiles consecutively in the same tick</strong> scores a <strong>Lit Trio</strong>. Every extra trio sold in that <em>same</em> tick raises the per-tile bonus (1%, 2%, 3%, 4%…), so the multiplier explodes quadratically:</p>`
   s += `<table cellspacing=0><tr><th>Same-Tick Trios</th><th>Lit Tiles</th><th>Trio Bonus</th><th>Wave Total</th></tr><tr><td>1 Trio</td><td>3</td><td>+3% (1% &times; 3)</td><td><strong>+3%</strong></td></tr><tr><td>2 Trios</td><td>6</td><td>+6% (2% &times; 3)</td><td><strong>+9%</strong></td></tr><tr><td>3 Trios</td><td>9</td><td>+9% (3% &times; 3)</td><td><strong>+18%</strong></td></tr><tr><td>4 Trios</td><td>12</td><td>+12% (4% &times; 3)</td><td><strong>+30%</strong></td></tr><tr><td>5 Trios</td><td>15</td><td>+15% (5% &times; 3)</td><td><strong>+45%</strong></td></tr><tr><td>6 Trios</td><td>18</td><td>+18% (6% &times; 3)</td><td><strong>+63%</strong></td></tr><tr><td>7 Trios</td><td>21</td><td>+21% (7% &times; 3)</td><td><strong>+84%</strong></td></tr></table>`
   s += `<p>Don't settle for isolated +3% trios when you can hold out and detonate <strong>4 to 7+ trios in one massive tick</strong>. Just make sure you <strong>never buy any tile mid-cashout</strong> — buying resets your consecutive trio streak.</p>`
 
-  s += `<div class='inst_section_title'>4. Fast Left + Right Mouse Clicking</div>`
+  s += `<div class='inst_section_title'>5. Fast Left + Right Mouse Clicking</div>`
   s += `<p>Left, right, and middle clicks all buy/sell tiles. Pressing <strong>left + right click simultaneously</strong> performs an instant sell + buy double-click — essential for freezing waves of 12–21 tiles inside a single tick.</p>`
 
-  s += `<div class='inst_section_title'>5. Protect Your Ticks</div>`
+  s += `<div class='inst_section_title'>6. Protect Your Ticks</div>`
   s += `<p>Avoid ending a tick with <strong>negative points</strong> — debt skips an extra tick (-2 instead of -1), shrinking your runway for late-game mega-stacks.</p>`
 
   s += `<div class='modal_actions'><button id='strat_inst' class='dialog_btn'>Back to Instructions</button></div>`
@@ -776,12 +786,36 @@ App.show_strategy = () => {
   })
 }
 
-App.get_options = () => {
-  App.options = JSON.parse(localStorage.getItem(App.ls_options))
+App.default_options = () => {
+  return {fit: true, sounds: true, music: true, hints: false, advanced: true, seed: 1, speed: `Normal`}
+}
 
-  if (App.options === null) {
-    App.options = {fit: true, sounds: true, music: true, hints: false, advanced: true, seed: 1, speed: `Normal`}
+App.read_json = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key))
+  }
+  catch (err) {
+    return null
+  }
+}
+
+App.get_options = () => {
+  let stored = App.read_json(App.ls_options)
+
+  if ((stored === null) || (typeof stored !== `object`) || Array.isArray(stored)) {
+    App.options = App.default_options()
     App.update_options()
+  }
+  else {
+    App.options = {...App.default_options(), ...stored}
+  }
+
+  if (App.speeds.indexOf(App.options.speed) === -1) {
+    App.options.speed = `Normal`
+  }
+
+  for (let key of [`fit`, `sounds`, `music`, `hints`, `advanced`]) {
+    App.options[key] = Boolean(App.options[key])
   }
 
   let valid_seed = (App.options.seed === -1) || (App.options.seed === 0.1) || ((typeof App.options.seed === `number`) && !isNaN(App.options.seed) && (App.options.seed >= App.min_seed) && (App.options.seed <= App.max_seed))
@@ -889,15 +923,17 @@ App.show_about = () => {
   App.msg(s, false, `About`)
 }
 
+App.overall_keys = [`Overall`, `Overall - Slow`, `Overall - Normal`, `Overall - Fast`, `Overall - Linear`]
+
 App.get_highscores = (advanced) => {
   if (advanced) {
-    App.highscores = JSON.parse(localStorage.getItem(App.ls_highscores_advanced))
+    App.highscores = App.read_json(App.ls_highscores_advanced)
   }
   else {
-    App.highscores = JSON.parse(localStorage.getItem(App.ls_highscores))
+    App.highscores = App.read_json(App.ls_highscores)
   }
 
-  if (App.highscores === null) {
+  if ((App.highscores === null) || (typeof App.highscores !== `object`) || Array.isArray(App.highscores)) {
     App.highscores = {
       "Overall": [[0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``]],
       "Overall - Slow": [[0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``], [0, ``]],
@@ -914,10 +950,22 @@ App.get_highscores = (advanced) => {
     }
   }
   else {
+    // Repair missing or malformed Overall lists so saving a score can never crash
+    for (let key of App.overall_keys) {
+      if (!Array.isArray(App.highscores[key]) || (App.highscores[key].length === 0)) {
+        App.highscores[key] = Array.from({length: 10}, () => [0, ``])
+      }
+    }
+
     let keys = Object.keys(App.highscores)
 
     for (let i = 0; i < keys.length; i++) {
       if (keys[i].indexOf(`Overall`) !== -1) {
+        continue
+      }
+
+      if (!Array.isArray(App.highscores[keys[i]]) || (App.highscores[keys[i]].length === 0)) {
+        delete App.highscores[keys[i]]
         continue
       }
 
@@ -1595,7 +1643,6 @@ App.hide_foverlay = () => {
     $(`#fmsg`).css(`display`, `none`)
     $(`#fmsg`).html(``)
     App.fmsg_open = false
-    App.msg_closeable = false
     App.fmsg_mode = null
   }
 }
@@ -1678,14 +1725,25 @@ App.play = (what) => {
       App.mute_music()
     }
 
-    $(`#music`)[0].pause()
-    $(`#music`)[0].currentTime = 0
-    $(`#music`)[0].play()
+    App.play_audio($(`#music`)[0])
   }
   else if (App.options.sounds) {
-    $(`#` + what)[0].pause()
-    $(`#` + what)[0].currentTime = 0
-    $(`#` + what)[0].play()
+    App.play_audio($(`#` + what)[0])
+  }
+}
+
+App.play_audio = (audio) => {
+  audio.pause()
+  audio.currentTime = 0
+  App.safe_play(audio)
+}
+
+App.safe_play = (audio) => {
+  // play() returns a promise that rejects under autoplay restrictions
+  let promise = audio.play()
+
+  if (promise !== undefined) {
+    promise.catch(() => {})
   }
 }
 
@@ -1702,7 +1760,7 @@ App.pause_music = () => {
 }
 
 App.resume_music = () => {
-  $(`#music`)[0].play()
+  App.safe_play($(`#music`)[0])
 }
 
 App.mute_music = () => {
@@ -1880,7 +1938,7 @@ App.daily = () => {
 }
 
 App.speed_picker = () => {
-  let speeds = [`Slow`, `Normal`, `Fast`, `Linear`]
+  let speeds = App.speeds
   let s = `<div class='btn_stack'>`
 
   for (let i = 0; i < speeds.length; i++) {
@@ -2011,11 +2069,11 @@ App.key_detection = () => {
       App.check_escape()
     }
 
-    if (!App.msg_open && !App.fmsg_open) {
-      if ((e.key === `ArrowDown`) || (e.key === `s`)) {
+    if (!App.msg_open && !App.fmsg_open && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if ((e.key === `ArrowDown`) || (e.key === `s`) || (e.key === `S`)) {
         window.scrollTo(0, document.documentElement.scrollHeight)
       }
-      else if ((e.key === `ArrowUp`) || (e.key === `w`)) {
+      else if ((e.key === `ArrowUp`) || (e.key === `w`) || (e.key === `W`)) {
         window.scrollTo(0, 0)
       }
     }
@@ -2255,7 +2313,32 @@ App.copy_setting = () => {
 }
 
 App.copy_to_clipboard = (s) => {
-  navigator.clipboard.writeText(s)
+  let fallback = () => {
+    // navigator.clipboard is unavailable outside secure contexts (e.g. plain http on a LAN)
+    let area = document.createElement(`textarea`)
+    area.value = s
+    area.style.position = `fixed`
+    area.style.opacity = `0`
+    document.body.appendChild(area)
+    area.select()
+
+    try {
+      document.execCommand(`copy`)
+    }
+    catch (err) {
+      console.error(err)
+    }
+
+    area.remove()
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(s).catch(fallback)
+  }
+  else {
+    fallback()
+  }
+
   App.play(`pup2`)
 }
 
